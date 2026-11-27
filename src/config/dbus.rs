@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//    http://www.apache.org/licenses/LICENSE-2.0
+//     http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -47,6 +47,7 @@ impl<'a> DbusConfig<DeviceProxy<'a>> {
     }
 
     /// Gets the device id from the Hardware Id using DBUS.
+    #[cfg(target_os = "linux")]
     pub async fn device_id_from_hardware_id(&self) -> eyre::Result<String> {
         let hardware_id = self.proxy.get_hardware_id("").await?;
 

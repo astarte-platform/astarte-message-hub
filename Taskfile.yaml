@@ -28,7 +28,7 @@ set: [errexit, nounset, pipefail]
 
 vars:
   MAIN_CRATE: "astarte-message-hub"
-  MSRV: 1.88
+  MSRV: 1.89
 
 env:
   IS_CRATE:

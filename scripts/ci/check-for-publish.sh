@@ -48,7 +48,8 @@ pkgsFiles=$(
         <(listPackage "astarte-message-hub-proto-mock") \
         <(listPackage "e2e-test") \
         <(listPackage "proto-codegen") |
-        sort
+        sort -i |
+        uniq
 )
 localFiles=$(
     git ls-files --recurse-submodules --cached --no-deleted | sort -i | uniq

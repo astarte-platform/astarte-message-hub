@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//    http://www.apache.org/licenses/LICENSE-2.0
+//     http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -54,6 +54,7 @@ pub enum AstarteMessageHubError {
     Transport(#[from] tonic::transport::Error),
 
     /// Error returned by Zbus
+    #[cfg(target_os = "linux")]
     #[error(transparent)]
     Zbus(#[from] zbus::Error),
 
@@ -116,9 +117,10 @@ impl From<AstarteMessageHubError> for Status {
             | AstarteMessageHubError::Fatal(_)
             | AstarteMessageHubError::Config(_)
             | AstarteMessageHubError::Transport(_)
-            | AstarteMessageHubError::Zbus(_)
             | AstarteMessageHubError::HttpServer(_)
             | AstarteMessageHubError::ParseInterface(_) => Code::Internal,
+            #[cfg(target_os = "linux")]
+            AstarteMessageHubError::Zbus(_) => Code::Internal,
             AstarteMessageHubError::Device(ref err) => err.into(),
             AstarteMessageHubError::AstarteInvalidData(_)
             | AstarteMessageHubError::Timestamp(_)
