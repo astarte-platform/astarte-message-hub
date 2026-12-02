@@ -1,0 +1,18 @@
+[Unit]
+Description=Astarte Message Hub Service
+After=syslog.target network-online.target remote-fs.target nss-lookup.target
+Wants=network-online.target
+Requires=network-online.target
+
+[Service]
+Type=notify
+Environment="RUST_LOG=info"
+ExecStart=astarte-message-hub
+Restart=on-failure
+# Avoid restarting too quickly
+RestartSec=2
+# Keep alive timeout for the service
+WatchdogSec=30
+
+[Install]
+WantedBy=multi-user.target

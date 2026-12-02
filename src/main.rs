@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//    http://www.apache.org/licenses/LICENSE-2.0
+//     http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -22,6 +22,8 @@
 #![warn(missing_docs)]
 
 use astarte_message_hub::config::file::Config;
+#[cfg(all(feature = "systemd", target_os = "linux"))]
+use astarte_message_hub::systemd;
 use std::io::{IsTerminal, stdout};
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
@@ -72,6 +74,9 @@ async fn main() -> eyre::Result<()> {
 
     while tasks.run().await?.is_continue() {
         info!("restarting the Message Hub");
+
+        #[cfg(all(feature = "systemd", target_os = "linux"))]
+        systemd::systemd_notify_reloading_status("Restarting");
     }
 
     Ok(())

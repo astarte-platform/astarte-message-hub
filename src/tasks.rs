@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//    http://www.apache.org/licenses/LICENSE-2.0
+//     http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -25,12 +25,16 @@ use astarte_device_sdk::pairing::Pairing;
 use astarte_device_sdk::store::SqliteStore;
 use astarte_device_sdk::transport::mqtt::Mqtt;
 use astarte_device_sdk::{DeviceClient, DeviceConnection, EventLoop};
+#[cfg(all(feature = "systemd", target_os = "linux"))]
+use astarte_message_hub::systemd;
 use astarte_message_hub_proto::message_hub_server::MessageHubServer;
 use clap::error::Result;
 use eyre::{ContextCompat, OptionExt, WrapErr, eyre};
+use tokio::net::TcpListener;
 use tokio::select;
 use tokio::sync::{RwLock, mpsc};
 use tokio::task::{JoinError, JoinSet};
+use tokio_stream::wrappers::TcpListenerStream;
 use tokio_util::sync::CancellationToken;
 use tracing::{error, info, trace, warn};
 
@@ -69,6 +73,9 @@ impl MessageHubTasks {
         // Cancel token for the run.
         let cancel = CancellationToken::new();
 
+        #[cfg(all(feature = "systemd", target_os = "linux"))]
+        systemd::systemd_spawn_watchdog(&mut self.tasks, &cancel);
+
         // wait for a shutdown signal and cancel other tasks
         self.tasks.spawn({
             let cancel = cancel.clone();
@@ -78,6 +85,9 @@ impl MessageHubTasks {
 
                 if cancel.run_until_cancelled(shutdown()?).await.is_some() {
                     info!("cancelling tasks");
+
+                    #[cfg(all(feature = "systemd", target_os = "linux"))]
+                    systemd::systemd_notify_stopping_status("Shutting down");
 
                     cancel.cancel();
                 };
@@ -217,16 +227,26 @@ impl MessageHubTasks {
 
             async move {
                 // Create a new message hub service
-                let message_hub = AstarteMessageHub::new(publisher, introspection);
+                let listener = TcpListener::bind(address)
+                    .await
+                    .wrap_err_with(|| format!("couldn't bind gRPC socket {address}"))?;
+                let addr = listener.local_addr()?;
 
-                info!("Starting the server on grpc://{address}");
+                info!("Starting the server on grpc://{addr}");
+
+                #[cfg(all(feature = "systemd", target_os = "linux"))]
+                systemd::systemd_notify_ready_status("Running");
+
+                let incoming = TcpListenerStream::new(listener);
+
+                let message_hub = AstarteMessageHub::new(publisher, introspection);
 
                 // Run the proto-buff server
                 tonic::transport::Server::builder()
                     .layer(tower_http::trace::TraceLayer::new_for_grpc())
                     .layer(message_hub.make_interceptor_layer())
                     .add_service(MessageHubServer::new(message_hub))
-                    .serve_with_shutdown(address, cancel.cancelled())
+                    .serve_with_incoming_shutdown(incoming, cancel.cancelled())
                     .await
                     .wrap_err("couldn't start the server")
             }

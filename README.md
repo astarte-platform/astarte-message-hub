@@ -168,3 +168,5 @@ options.
 Have a look at the
 [examples](https://github.com/astarte-platform/astarte-message-hub/blob/master/examples/) for an
 usage example showing how to send and receive data.
+
+Have a look at the systemd notification configuration used by going to [systemd configuration](assets/systemd/astarte-message-hub.service)
