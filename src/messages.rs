@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//    http://www.apache.org/licenses/LICENSE-2.0
+//     http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -82,17 +82,17 @@ pub(crate) fn map_stored_properties_to_proto(
     let properties = props
         .into_iter()
         .map(|prop| {
-            let ownership = match prop.ownership {
+            let ownership = match prop.ownership() {
                 Ownership::Device => astarte_message_hub_proto::Ownership::Device,
                 Ownership::Server => astarte_message_hub_proto::Ownership::Server,
             };
-
+            let version_major = prop.interface_major();
             let data = convert_data_into_proto(prop.value);
 
             Property {
                 interface_name: prop.interface,
                 path: prop.path,
-                version_major: prop.interface_major,
+                version_major,
                 ownership: ownership.into(),
                 data: Some(data),
             }

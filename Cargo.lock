@@ -150,9 +150,8 @@ dependencies = [
 
 [[package]]
 name = "astarte-device-error"
-version = "0.15.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "23819ab279c1a5fdaaa5338a7a9a69a7c0400e09bef720d561602197bb92e943"
+version = "0.15.1"
+source = "git+https://github.com/astarte-platform/astarte-device-sdk-rust?rev=7e75b4e72348afc9f9ea82f0d01ba65bf4626ad0#7e75b4e72348afc9f9ea82f0d01ba65bf4626ad0"
 
 [[package]]
 name = "astarte-device-fdo"
@@ -185,27 +184,25 @@ dependencies = [
 
 [[package]]
 name = "astarte-device-sdk"
-version = "0.15.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "080a229672cfba402cc7bc6401f2861d2c554a002c20ef0a57b8cd776295f9b2"
+version = "0.15.1"
+source = "git+https://github.com/astarte-platform/astarte-device-sdk-rust?rev=7e75b4e72348afc9f9ea82f0d01ba65bf4626ad0#7e75b4e72348afc9f9ea82f0d01ba65bf4626ad0"
 dependencies = [
  "astarte-device-error",
  "astarte-device-fdo",
  "astarte-device-sdk-derive",
+ "astarte-device-tls",
  "astarte-interfaces",
- "astarte-message-hub-proto 0.10.1",
+ "astarte-message-hub-proto 0.12.4 (registry+https://github.com/rust-lang/crates.io-index)",
  "async-channel",
  "aws-lc-rs",
- "base64 0.22.1",
+ "base64 0.23.1",
  "bson",
  "bytes",
  "cfg-if",
  "chrono",
  "flate2",
- "futures",
  "http",
  "http-body-util",
- "itertools 0.14.0",
  "mime",
  "rand 0.10.2",
  "rcgen",
@@ -230,25 +227,37 @@ dependencies = [
 
 [[package]]
 name = "astarte-device-sdk-derive"
-version = "0.15.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e71ab721593e2e2895359dc8e7d881e339b20d5ea804fbb0a723e58f7a9e12a9"
+version = "0.15.1"
+source = "git+https://github.com/astarte-platform/astarte-device-sdk-rust?rev=7e75b4e72348afc9f9ea82f0d01ba65bf4626ad0#7e75b4e72348afc9f9ea82f0d01ba65bf4626ad0"
 dependencies = [
  "darling",
  "proc-macro2",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
 name = "astarte-device-sdk-mock"
-version = "0.15.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "39eb171cf2a459106a9b26ef6215e1f4d669024d65f8bad5c94ad9c9c7115497"
+version = "0.15.1"
+source = "git+https://github.com/astarte-platform/astarte-device-sdk-rust?rev=7e75b4e72348afc9f9ea82f0d01ba65bf4626ad0#7e75b4e72348afc9f9ea82f0d01ba65bf4626ad0"
 dependencies = [
  "astarte-device-sdk",
  "chrono",
- "mockall 0.14.0",
+ "mockall",
+]
+
+[[package]]
+name = "astarte-device-tls"
+version = "0.15.1"
+source = "git+https://github.com/astarte-platform/astarte-device-sdk-rust?rev=7e75b4e72348afc9f9ea82f0d01ba65bf4626ad0#7e75b4e72348afc9f9ea82f0d01ba65bf4626ad0"
+dependencies = [
+ "aws-lc-rs",
+ "cfg-if",
+ "rustls",
+ "rustls-native-certs",
+ "rustls-platform-verifier",
+ "tracing",
+ "webpki-roots",
 ]
 
 [[package]]
@@ -287,6 +296,7 @@ version = "0.12.4"
 dependencies = [
  "astarte-device-sdk",
  "astarte-device-sdk-mock",
+ "astarte-device-tls",
  "astarte-interfaces",
  "astarte-message-hub-proto 0.12.4",
  "async-trait",
@@ -301,7 +311,7 @@ dependencies = [
  "futures",
  "insta",
  "itertools 0.15.0",
- "mockall 0.15.0",
+ "mockall",
  "pretty_assertions",
  "reqwest",
  "rstest",
@@ -329,24 +339,20 @@ dependencies = [
 
 [[package]]
 name = "astarte-message-hub-proto"
-version = "0.10.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec8a5259cc34ea9f26db1202ccd83ff4c961ed19fdb4ca7b775ef83022458092"
+version = "0.12.4"
 dependencies = [
  "chrono",
  "prost",
  "prost-types",
- "serde",
- "serde_json",
- "thiserror",
  "tonic",
  "tonic-prost",
- "uuid",
 ]
 
 [[package]]
 name = "astarte-message-hub-proto"
 version = "0.12.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3b67e3ac8de7e5804edf4e929fedd6e01141fd4168b5c1a91b83e26a5c8ea484"
 dependencies = [
  "chrono",
  "prost",
@@ -360,7 +366,7 @@ name = "astarte-message-hub-proto-mock"
 version = "0.12.4"
 dependencies = [
  "astarte-message-hub-proto 0.12.4",
- "mockall 0.15.0",
+ "mockall",
  "tonic",
 ]
 
@@ -963,9 +969,9 @@ dependencies = [
 
 [[package]]
 name = "darling"
-version = "0.23.0"
+version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "25ae13da2f202d56bd7f91c25fba009e7717a1e4a1cc98a76d844b65ae912e9d"
+checksum = "ed17f5901b6630b993ca003def43f2f8ef4014fc13b047b57aad617ff32bc2ec"
 dependencies = [
  "darling_core",
  "darling_macro",
@@ -973,26 +979,26 @@ dependencies = [
 
 [[package]]
 name = "darling_core"
-version = "0.23.0"
+version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9865a50f7c335f53564bb694ef660825eb8610e0a53d3e11bf1b0d3df31e03b0"
+checksum = "6837e2cf7485aaae18f86181d2f0e9a7ed297a025e220aeabf63fdebd3a2ddff"
 dependencies = [
  "ident_case",
  "proc-macro2",
  "quote",
  "strsim",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
 name = "darling_macro"
-version = "0.23.0"
+version = "0.24.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac3984ec7bd6cfa798e62b4a642426a5be0e68f9401cfc2a01e3fa9ea2fcdb8d"
+checksum = "2ac7135c3ef02b2f7833bbeb1be5ba7f966dcde8a87c6b87f65a778d71a02785"
 dependencies = [
  "darling_core",
  "quote",
- "syn 2.0.119",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -1587,14 +1593,17 @@ name = "hashbrown"
 version = "0.17.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
+dependencies = [
+ "foldhash 0.2.0",
+]
 
 [[package]]
 name = "hashlink"
-version = "0.11.1"
+version = "0.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "824e001ac4f3012dd16a264bec811403a67ca9deb6c102fc5049b32c4574b35f"
+checksum = "a596f1b20ed2cc5ecac41a164aaebc7258057060f06c0cf7a2ba3991ee7990fb"
 dependencies = [
- "hashbrown 0.16.1",
+ "hashbrown 0.17.1",
 ]
 
 [[package]]
@@ -2047,9 +2056,9 @@ dependencies = [
 
 [[package]]
 name = "libsqlite3-sys"
-version = "0.37.0"
+version = "0.38.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b1f111c8c41e7c61a49cd34e44c7619462967221a6443b0ec299e0ac30cfb9b1"
+checksum = "f1d20bef17f513b9b3004532233187769cd072d790971f4e4da0e346eb6401e8"
 dependencies = [
  "bindgen",
  "cc",
@@ -2159,20 +2168,6 @@ dependencies = [
 
 [[package]]
 name = "mockall"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f58d964098a5f9c6b63d0798e5372fd04708193510a7af313c22e9f29b7b620b"
-dependencies = [
- "cfg-if",
- "downcast",
- "fragile",
- "mockall_derive 0.14.0",
- "predicates",
- "predicates-tree",
-]
-
-[[package]]
-name = "mockall"
 version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1a6ceddfe3ce334925e96bf420fdb2dcee5bed6c632a168ece622676dadeaf8a"
@@ -2180,21 +2175,9 @@ dependencies = [
  "cfg-if",
  "downcast",
  "fragile",
- "mockall_derive 0.15.0",
+ "mockall_derive",
  "predicates",
  "predicates-tree",
-]
-
-[[package]]
-name = "mockall_derive"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca41ce716dda6a9be188b385aa78ee5260fc25cd3802cb2a8afdc6afbe6b6dbf"
-dependencies = [
- "cfg-if",
- "proc-macro2",
- "quote",
- "syn 2.0.119",
 ]
 
 [[package]]
@@ -2928,9 +2911,9 @@ dependencies = [
 
 [[package]]
 name = "rusqlite"
-version = "0.39.0"
+version = "0.40.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a0d2b0146dd9661bf67bb107c0bb2a55064d556eeb3fc314151b957f313bcd4e"
+checksum = "23f2a97da3e3873c73cb2a2e71b35c40ff95e0b1eefa8d72d8499a6928c3b5b3"
 dependencies = [
  "bitflags",
  "fallible-iterator",
@@ -4156,6 +4139,15 @@ name = "webpki-root-certs"
 version = "1.0.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b96554aa2acc8ccdb7e1c9a58a7a68dd5d13bccc69cd124cb09406db612a1c9b"
+dependencies = [
+ "rustls-pki-types",
+]
+
+[[package]]
+name = "webpki-roots"
+version = "1.0.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7265c9301c16a8711c992c2d8da90ee77ef54b1ed51482d6dfeb00dc756b1297"
 dependencies = [
  "rustls-pki-types",
 ]
