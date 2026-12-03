@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//    http://www.apache.org/licenses/LICENSE-2.0
+//     http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -17,8 +17,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 //! Connection with astarte for the Message Hub
-
 use astarte_device_sdk::AstarteData;
+use astarte_device_sdk::event::DeviceStatus;
 use astarte_device_sdk::store::StoredProp;
 use astarte_interfaces::Interface;
 use astarte_message_hub_proto::{AstarteMessage, MessageHubEvent};
@@ -77,6 +77,17 @@ pub trait AstarteSubscriber {
         node_id: &Uuid,
         interfaces: HashSet<String>,
     ) -> Result<Vec<String>, AstarteMessageHubError>;
+}
+
+/// Trait to check if the device is paired
+#[async_trait]
+pub trait AstarteConnection: Send + Sync {
+    /// check if the device is registered on Astarte
+    async fn is_registered(&self) -> Result<bool, AstarteMessageHubError>;
+    /// check if the device is connected to Astarte
+    async fn is_connected(&self) -> Result<bool, AstarteMessageHubError>;
+    /// Get connection state with Astarte
+    async fn get_connection_state(&self) -> Result<DeviceStatus, AstarteMessageHubError>;
 }
 
 /// Values returned after a node has subscribed.
