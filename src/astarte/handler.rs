@@ -18,12 +18,9 @@
 
 //! Contains an implementation of an Astarte handler.
 
-use std::collections::{HashMap, HashSet};
-use std::fmt::Debug;
-use std::sync::Arc;
-
 use astarte_device_sdk::aggregate::AstarteObject;
 use astarte_device_sdk::error::AstarteError;
+use astarte_device_sdk::event::DeviceStatus;
 use astarte_device_sdk::properties::PropAccess;
 use astarte_device_sdk::store::StoredProp;
 use astarte_device_sdk::{AstarteData, Client};
@@ -37,6 +34,9 @@ use astarte_message_hub_proto::{
 use async_trait::async_trait;
 use futures::{StreamExt, TryStreamExt};
 use itertools::Itertools;
+use std::collections::{HashMap, HashSet};
+use std::fmt::Debug;
+use std::sync::Arc;
 use tokio::sync::RwLock;
 use tokio::sync::mpsc::{Sender, channel};
 use tokio_util::sync::CancellationToken;
@@ -45,10 +45,11 @@ use tracing::{debug, error, info, trace};
 use uuid::Uuid;
 
 use super::sdk::DeviceIntrospection;
-use super::{AstartePublisher, AstarteSubscriber, PropAccessExt, Subscription};
+use super::{AstarteConnection, AstartePublisher, AstarteSubscriber, PropAccessExt, Subscription};
 use crate::error::AstarteMessageHubError;
 use crate::messages::{
-    convert_event_to_message, convert_proto_into_data, convert_timestamp_to_chrono,
+    convert_connection_event_to_proto_connection_event, convert_data_event_to_message,
+    convert_proto_into_data, convert_timestamp_to_chrono,
 };
 use crate::server::{AstarteNode, NodeId};
 
@@ -106,16 +107,23 @@ impl<C> DeviceSubscriber<C> {
         }
     }
 
-    /// Handler responsible for receiving and managing [`DeviceEvent`].
+    /// Handler responsible for receiving and managing [`astarte_device_sdk::Event`].
     pub async fn forward_events(&mut self, cancel: CancellationToken) -> Result<(), DeviceError>
     where
         C: Client,
     {
-        while let Some(res) = cancel.run_until_cancelled(self.client.recv_data()).await {
+        while let Some(res) = cancel.run_until_cancelled(self.client.recv()).await {
             match res {
                 Some(event) => {
-                    if let Err(err) = self.on_event(event).await {
-                        error!("error on event receive: {err}");
+                    if let Err(error) = match event {
+                        astarte_device_sdk::Event::Connection(connection_event) => {
+                            self.on_connection_event(connection_event).await
+                        }
+                        astarte_device_sdk::Event::Data(data_event) => {
+                            self.on_data_event(data_event).await
+                        }
+                    } {
+                        error!(%error,"error on event receive");
                     }
                 }
                 None => {
@@ -132,14 +140,36 @@ impl<C> DeviceSubscriber<C> {
         Ok(())
     }
 
-    async fn on_event(&mut self, event: DeviceEvent) -> Result<(), DeviceError> {
+    async fn on_connection_event(
+        &mut self,
+        event: astarte_device_sdk::ConnectionEvent,
+    ) -> Result<(), DeviceError> {
+        let subscribers = self.subscribers.read().await;
+
+        let msghub_event = MessageHubEvent {
+            event: Some(Event::Connection(
+                convert_connection_event_to_proto_connection_event(event),
+            )),
+        };
+        trace!("message hub event: {msghub_event:?}");
+
+        // filter only the subscribers having connection_event = true
+        let subscribers = subscribers.values().filter(|s| s.connection_events == true);
+
+        self.send_to_subscribers(msghub_event, subscribers).await
+    }
+
+    async fn on_data_event(
+        &mut self,
+        event: astarte_device_sdk::DeviceEvent,
+    ) -> Result<(), DeviceError> {
         let subscribers = self.subscribers.read().await;
 
         // determine if sending a proto message hub error or a correct message to the message hub nodes
         let iface_name = event.interface.clone();
 
         let msghub_event = MessageHubEvent {
-            event: Some(Event::Message(convert_event_to_message(event))),
+            event: Some(Event::Message(convert_data_event_to_message(event))),
         };
 
         trace!("message hub event: {msghub_event:?}");
@@ -178,6 +208,8 @@ impl<C> DeviceSubscriber<C> {
 pub struct Subscriber {
     introspection: HashSet<String>,
     sender: Sender<Result<MessageHubEvent, Status>>,
+    /// The node supports connection events
+    connection_events: bool,
 }
 
 /// An Astarte Device SDK based implementation of an Astarte handler.
@@ -317,7 +349,7 @@ impl<C> DevicePublisher<C> {
                     };
 
                     MessageHubEvent {
-                        event: Some(Event::Message(convert_event_to_message(event))),
+                        event: Some(Event::Message(convert_data_event_to_message(event))),
                     }
                 })
             });
@@ -402,6 +434,7 @@ where
             Subscriber {
                 introspection,
                 sender,
+                connection_events: node.connection_events,
             },
         );
 
@@ -649,6 +682,24 @@ where
     }
 }
 
+#[async_trait::async_trait]
+impl<C> AstarteConnection for DevicePublisher<C>
+where
+    C: Client,
+{
+    async fn is_registered(&self) -> Result<bool, AstarteMessageHubError> {
+        Ok(self.client.clone().is_registered())
+    }
+
+    async fn is_connected(&self) -> Result<bool, AstarteMessageHubError> {
+        Ok(self.client.clone().is_connected())
+    }
+
+    async fn get_connection_state(&self) -> Result<DeviceStatus, AstarteMessageHubError> {
+        Ok(self.client.clone().get_status())
+    }
+}
+
 #[cfg(test)]
 mod test {
     use crate::messages::convert_chrono_to_timestamp;
@@ -764,6 +815,7 @@ mod test {
         let astarte_node = AstarteNode::from_json(
             "550e8400-e29b-41d4-a716-446655440000".parse().unwrap(),
             &interfaces,
+            false,
         )
         .unwrap();
 
@@ -793,6 +845,7 @@ mod test {
         let astarte_node = AstarteNode::from_json(
             "550e8400-e29b-41d4-a716-446655440000".parse().unwrap(),
             &interfaces,
+            false,
         )
         .unwrap();
 
@@ -828,22 +881,22 @@ mod test {
         let mut seq = astarte_device_sdk_mock::mockall::Sequence::new();
 
         client
-            .expect_recv_data()
+            .expect_recv()
             .once()
             .in_sequence(&mut seq)
             .returning(move || {
-                Some(DeviceEvent {
+                Some(astarte_device_sdk::Event::Data(DeviceEvent {
                     interface: interface_string.clone(),
                     path: path.to_string(),
                     data: Value::Individual {
                         data: value.into(),
                         timestamp: DateTime::<Utc>::default(),
                     },
-                })
+                }))
             });
 
         client
-            .expect_recv_data()
+            .expect_recv()
             .once()
             .in_sequence(&mut seq)
             .returning(|| None);
@@ -905,7 +958,7 @@ mod test {
 
         // Simulate disconnect
         client
-            .expect_recv_data()
+            .expect_recv()
             .once()
             .in_sequence(&mut seq)
             .returning(|| None);
@@ -1606,6 +1659,7 @@ mod test {
         let astarte_node = AstarteNode::from_json(
             "550e8400-e29b-41d4-a716-446655440000".parse().unwrap(),
             &interfaces,
+            false,
         )
         .unwrap();
 
@@ -1633,6 +1687,7 @@ mod test {
         let astarte_node = AstarteNode::from_json(
             "550e8400-e29b-41d4-a716-446655440000".parse().unwrap(),
             &interfaces,
+            false,
         )
         .unwrap();
 
@@ -1694,6 +1749,7 @@ mod test {
         let astarte_node = AstarteNode::from_json(
             "550e8400-e29b-41d4-a716-446655440000".parse().unwrap(),
             &interfaces,
+            false,
         )
         .unwrap();
 

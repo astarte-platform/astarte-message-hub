@@ -21,8 +21,9 @@
 //! This module is used to not enable the `message-hub` feature in the sdk, since we only use the
 //! conversions and not the actual connection.
 
+use astarte_device_sdk::DeviceStatus;
 use astarte_device_sdk::store::StoredProp;
-use astarte_device_sdk::{AstarteData, DeviceEvent};
+use astarte_device_sdk::{AstarteData, ConnectionEvent, DeviceEvent};
 use astarte_interfaces::schema::Ownership;
 use astarte_message_hub_proto::astarte_message::Payload;
 use astarte_message_hub_proto::prost_types::Timestamp;
@@ -36,7 +37,7 @@ use tracing::error;
 
 use crate::error::AstarteMessageHubError;
 
-pub(crate) fn convert_event_to_message(event: DeviceEvent) -> AstarteMessage {
+pub(crate) fn convert_data_event_to_message(event: DeviceEvent) -> AstarteMessage {
     let payload = match event.data {
         astarte_device_sdk::Value::Individual { data, timestamp } => {
             let data = AstarteDatastreamIndividual {
@@ -71,6 +72,22 @@ pub(crate) fn convert_event_to_message(event: DeviceEvent) -> AstarteMessage {
         path: event.path,
         payload: Some(payload),
     }
+}
+
+/// Converts SDK connection event to proto connection event
+pub(crate) fn convert_connection_event_to_proto_connection_event(
+    connection_event: ConnectionEvent,
+) -> astarte_message_hub_proto::proto::ConnectionEvent {
+    let state = match connection_event.status() {
+        DeviceStatus::Idle => 1,
+        DeviceStatus::Unregistered => 2,
+        DeviceStatus::Registered => 3,
+        DeviceStatus::Connecting => 4,
+        DeviceStatus::Connected => 5,
+        DeviceStatus::Disconnected => 6,
+        DeviceStatus::Unknown => 7,
+    };
+    astarte_message_hub_proto::proto::ConnectionEvent { state }
 }
 
 /// Map a list of stored properties to the respective protobuf version
