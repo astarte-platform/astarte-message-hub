@@ -90,7 +90,7 @@ jobs:
           cache: true
       - parallel:
           - name: Cache Homebrew prefix from Brewfile
-            uses: Homebrew/actions/cache-homebrew-prefix@61b401267256bb9c047d6d1481b176d5772a0ba7 # 2026.11.23.1
+            uses: Homebrew/actions/cache-homebrew-prefix@b5774e604ae5b43db5b6eb59a831cb604f1ce660 # 2026.12.07.1
             with:
               brewfile: true
           - uses: $/.github/actions/install-deps
