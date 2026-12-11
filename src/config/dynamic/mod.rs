@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//    http://www.apache.org/licenses/LICENSE-2.0
+//     http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,8 +20,8 @@
 
 use std::sync::Arc;
 
-use astarte_device_sdk::client::ClientConnection;
-use tokio::sync::{RwLock, mpsc};
+use astarte_device_sdk::client::Client;
+use tokio::sync::{Mutex, mpsc};
 use tokio::task::JoinSet;
 use tokio_util::sync::CancellationToken;
 
@@ -36,7 +36,7 @@ pub mod grpc;
 pub mod http;
 
 /// Shared [`Validate`]
-pub type SharedValidate = Arc<RwLock<Option<Validate>>>;
+pub type SharedValidate = Arc<Mutex<Option<Validate>>>;
 
 /// Create a new dynamic config validator.
 pub struct Validate {
@@ -45,7 +45,7 @@ pub struct Validate {
     //       at creation we still don't know which connection type we will use.
     // FIXME: this can be a generic with a little cleanup code.
     /// Astarte client
-    pub(crate) client: Box<dyn IsPaired + Send + Sync + 'static>,
+    pub(crate) client: Box<dyn IsRegistered + Send + Sync + 'static>,
     /// Pairing configuration
     pub(crate) pairing: Pairing,
 }
@@ -54,7 +54,7 @@ impl Validate {
     /// Create a new dynamic config validator.
     pub fn new<D>(client: D, options: &MessageHubOptions) -> Self
     where
-        D: IsPaired + Send + Sync + 'static,
+        D: IsRegistered + Send + Sync + 'static,
     {
         Self {
             client: Box::new(client),
@@ -62,7 +62,7 @@ impl Validate {
         }
     }
 
-    pub(crate) fn can_change(&self, config: &Config) -> bool {
+    pub(crate) fn can_change(&mut self, config: &Config) -> bool {
         match &self.pairing {
             #[cfg(feature = "fdo")]
             Pairing::Fdo(..) => {
@@ -76,7 +76,7 @@ impl Validate {
                     credential: _,
                 } = legacy;
 
-                if !self.client.is_paired() {
+                if !self.client.is_registered() {
                     return true;
                 }
 
@@ -97,18 +97,18 @@ impl Validate {
     }
 }
 
-/// Trait to check if the device is paired
-pub trait IsPaired {
-    /// Che if the device is paired
-    fn is_paired(&self) -> bool;
+/// Trait to check if the device is registered
+pub trait IsRegistered {
+    /// Check if the device is registered
+    fn is_registered(&mut self) -> bool;
 }
 
-impl<T> IsPaired for T
+impl<T> IsRegistered for T
 where
-    T: ClientConnection,
+    T: Client,
 {
-    fn is_paired(&self) -> bool {
-        ClientConnection::is_paired(self)
+    fn is_registered(&mut self) -> bool {
+        Client::is_registered(self)
     }
 }
 

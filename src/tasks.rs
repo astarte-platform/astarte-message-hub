@@ -20,19 +20,16 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 use std::{net::SocketAddr, time::Duration};
 
-use astarte_device_sdk::client::ClientConnection;
-use astarte_device_sdk::pairing::Pairing;
-use astarte_device_sdk::store::SqliteStore;
-use astarte_device_sdk::transport::mqtt::Mqtt;
-use astarte_device_sdk::{DeviceClient, DeviceConnection, EventLoop};
-#[cfg(all(feature = "systemd", target_os = "linux"))]
-use astarte_message_hub::systemd;
+use astarte_device_sdk::Connection;
+use astarte_device_sdk::client::Client;
+use astarte_device_sdk::introspection::DeviceIntrospection;
+use astarte_device_sdk::properties::PropAccess;
 use astarte_message_hub_proto::message_hub_server::MessageHubServer;
 use clap::error::Result;
 use eyre::{ContextCompat, OptionExt, WrapErr, eyre};
 use tokio::net::TcpListener;
 use tokio::select;
-use tokio::sync::{RwLock, mpsc};
+use tokio::sync::{Mutex, mpsc};
 use tokio::task::{JoinError, JoinSet};
 use tokio_stream::wrappers::TcpListenerStream;
 use tokio_util::sync::CancellationToken;
@@ -74,7 +71,7 @@ impl MessageHubTasks {
         let cancel = CancellationToken::new();
 
         #[cfg(all(feature = "systemd", target_os = "linux"))]
-        systemd::systemd_spawn_watchdog(&mut self.tasks, &cancel);
+        astarte_message_hub::systemd::systemd_spawn_watchdog(&mut self.tasks, &cancel);
 
         // wait for a shutdown signal and cancel other tasks
         self.tasks.spawn({
@@ -87,7 +84,7 @@ impl MessageHubTasks {
                     info!("cancelling tasks");
 
                     #[cfg(all(feature = "systemd", target_os = "linux"))]
-                    systemd::systemd_notify_stopping_status("Shutting down");
+                    astarte_message_hub::systemd::systemd_notify_stopping_status("Shutting down");
 
                     cancel.cancel();
                 };
@@ -96,7 +93,7 @@ impl MessageHubTasks {
             }
         });
 
-        let dyn_validate = Arc::new(RwLock::new(None));
+        let dyn_validate = Arc::new(Mutex::new(None));
 
         if self
             .wait_for_dynamic(&cancel, &dyn_validate)
@@ -138,18 +135,19 @@ impl MessageHubTasks {
         }
     }
 
-    async fn with_connection<P>(
+    async fn with_connection<C, D>(
         &mut self,
         cancel: CancellationToken,
         dyn_validate: SharedValidate,
         options: astarte_message_hub::config::MessageHubOptions,
-        client: DeviceClient<Mqtt<SqliteStore, P>>,
-        connection: DeviceConnection<Mqtt<SqliteStore, P>>,
+        client: C,
+        connection: D,
     ) -> std::result::Result<ControlFlow<()>, eyre::Error>
     where
-        P: Pairing + 'static,
+        C: Client + DeviceIntrospection + PropAccess,
+        D: Connection,
     {
-        *dyn_validate.write().await = Some(Validate::new(client.clone(), &options));
+        *dyn_validate.lock().await = Some(Validate::new(client.clone(), &options));
 
         let (publisher, mut subscriber) = init_pub_sub(client.clone());
 
@@ -158,7 +156,7 @@ impl MessageHubTasks {
         // disconnect from astarte
         self.tasks.spawn({
             let cancel = cancel.child_token();
-            let mut client = client.clone();
+            let client = client.clone();
 
             async move {
                 cancel.cancelled().await;
@@ -179,12 +177,7 @@ impl MessageHubTasks {
             let client = client.clone();
             let cancel = cancel.child_token();
 
-            self.tasks.spawn(async move {
-                cancel
-                    .run_until_cancelled_owned(check_cert_expiry(client))
-                    .await
-                    .unwrap_or(Ok(()))
-            });
+            self.tasks.spawn(check_cert_expiry(client, cancel));
         }
 
         // Event loop for the astarte device sdk
@@ -235,7 +228,7 @@ impl MessageHubTasks {
                 info!("Starting the server on grpc://{addr}");
 
                 #[cfg(all(feature = "systemd", target_os = "linux"))]
-                systemd::systemd_notify_ready_status("Running");
+                astarte_message_hub::systemd::systemd_notify_ready_status("Running");
 
                 let incoming = TcpListenerStream::new(listener);
 
