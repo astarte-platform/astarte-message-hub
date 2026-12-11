@@ -26,14 +26,14 @@ use std::path::{Path, PathBuf};
 use eyre::{Context, OptionExt};
 use futures::TryStreamExt;
 use tokio_stream::wrappers::ReadDirStream;
-use tracing::{debug, info};
+use tracing::debug;
 
 use crate::config::Override;
 use crate::store::StoreDir;
 
 use super::file::Config;
 use super::file::dynamic::DynamicConfig;
-use super::{CustomConfig, MessageHubOptions, hardware_id};
+use super::{CustomConfig, MessageHubOptions};
 
 const CONFIG_FILE: &str = "config.toml";
 const CONFIG_D: &str = "config.d";
@@ -225,10 +225,11 @@ impl ConfigRepository {
 
         config.legacy_credential_secret(store_dir).await?;
 
+        #[cfg(target_os = "linux")]
         if !config.has_device_id() {
-            info!("missing device id, querying dbus for hardware id");
+            tracing::info!("missing device id, querying dbus for hardware id");
 
-            let device_id = hardware_id().await?;
+            let device_id = super::hardware_id().await?;
 
             config.device_id = Some(device_id);
         }
