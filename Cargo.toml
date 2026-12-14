@@ -20,10 +20,10 @@
 [workspace]
 resolver = "3"
 members = [
-    "astarte-message-hub-proto",
-    "astarte-message-hub-proto-mock",
-    "e2e-test",
-    "proto-codegen",
+  "astarte-message-hub-proto",
+  "astarte-message-hub-proto-mock",
+  "e2e-test",
+  "proto-codegen",
 ]
 
 [workspace.package]
@@ -32,7 +32,7 @@ edition = "2024"
 homepage = "https://astarte.cloud/"
 license = "Apache-2.0"
 repository = "https://github.com/astarte-platform/astarte-message-hub"
-rust-version = "1.88"
+rust-version = "1.89"
 
 [package]
 name = "astarte-message-hub"
@@ -48,7 +48,7 @@ rust-version.workspace = true
 description = "A central service that runs on (Linux) devices for collecting and delivering messages from N apps using 1 MQTT connection to Astarte"
 
 [features]
-default = ["fdo"]
+default = ["fdo", "platform-verifier"]
 # Enables registration using the FIDO Device Onboarding protocol.
 fdo = ["astarte-device-sdk/fdo"]
 # Enables the Trusted Platform Module for singing.
@@ -64,9 +64,20 @@ bindgen = ["astarte-device-sdk/bindgen"]
 # Feature to make it easier to cross compile the runtime, it requires clang and cmake to be
 # installed
 cross = ["vendored", "bindgen", "astarte-device-sdk/cross"]
+# Preferred, use the platform certificate and TLS verifier.
+platform-verifier = [
+  "astarte-device-tls/platform-verifier",
+  "astarte-device-sdk/platform-verifier",
+]
+# Uses the webpki-roots as a CA bundles
+webpki-roots = [
+  "astarte-device-sdk/webpki-roots",
+  "astarte-device-tls/webpki-roots",
+]
 
 [dependencies]
 astarte-device-sdk = { workspace = true, features = ["derive"] }
+astarte-device-tls = { workspace = true, default-features = false }
 astarte-interfaces.workspace = true
 astarte-message-hub-proto.workspace = true
 async-trait.workspace = true
@@ -86,10 +97,10 @@ serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = [
-    "rt-multi-thread",
-    "sync",
-    "macros",
-    "signal",
+  "rt-multi-thread",
+  "sync",
+  "macros",
+  "signal",
 ] }
 tokio-stream = { workspace = true, features = ["fs", "net"] }
 tokio-util.workspace = true
@@ -101,17 +112,20 @@ tracing.workspace = true
 tracing-error.workspace = true
 tracing-journald = { workspace = true, optional = true }
 tracing-subscriber = { workspace = true, features = [
-    "env-filter",
-    "fmt",
-    "json",
+  "env-filter",
+  "fmt",
+  "json",
 ] }
 url.workspace = true
 uuid.workspace = true
-zbus = { workspace = true, default-features = false, features = ["tokio"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 systemd = { workspace = true, optional = true }
 
+[target.'cfg(target_os = "linux")'.dependencies.zbus]
+workspace = true
+default-features = false
+features = ["tokio-multithread", "tracing", "object-manager", "proxy"]
 
 [dev-dependencies]
 astarte-device-sdk = { workspace = true, features = ["derive", "message-hub"] }
@@ -120,19 +134,20 @@ insta = { workspace = true, features = ["toml"] }
 mockall.workspace = true
 pretty_assertions.workspace = true
 reqwest = { workspace = true, features = [
-    "charset",
-    "http2",
-    "system-proxy",
-    "rustls-no-provider",
-    "json",
+  "charset",
+  "http2",
+  "system-proxy",
+  "rustls-no-provider",
+  "json",
 ] }
 rstest.workspace = true
 tempfile.workspace = true
 
 [workspace.dependencies]
-astarte-device-sdk = "0.15.0"
-astarte-device-sdk-mock = "0.15.0"
-astarte-interfaces = "1.0.0"
+astarte-device-sdk = "0.16.0-alpha.1"
+astarte-device-sdk-mock = "0.16.0-alpha.1"
+astarte-device-tls = { version = "0.16.0-alpha.1", default-features = false }
+astarte-interfaces = "1.1.0"
 astarte-message-hub-proto = { path = "./astarte-message-hub-proto", version = "=0.12.4" }
 async-trait = "0.1.89"
 axum = "0.8.9"
@@ -176,7 +191,7 @@ tracing-subscriber = "0.3.23"
 url = "2.5.8"
 uuid = "1.23.1"
 walkdir = "2.5.0"
-zbus = { version = "5.15.0", default-features = false }
+zbus = { version = "6.6.0", default-features = false }
 
 [profile.release]
 strip = true

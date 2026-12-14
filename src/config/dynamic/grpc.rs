@@ -109,9 +109,9 @@ impl MessageHubConfig for AstarteMessageHubConfig {
 
         let invalid_config = self
             .validate
-            .read()
+            .lock()
             .await
-            .as_ref()
+            .as_mut()
             .is_some_and(|validate| !validate.can_change(&config));
 
         if invalid_config {

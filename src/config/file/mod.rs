@@ -154,6 +154,7 @@ impl Config {
         }
     }
 
+    #[cfg(target_os = "linux")]
     pub(crate) fn has_device_id(&self) -> bool {
         self.device_id
             .as_ref()

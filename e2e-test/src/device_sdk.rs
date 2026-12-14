@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//    http://www.apache.org/licenses/LICENSE-2.0
+//     http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,7 +23,7 @@ use astarte_device_sdk::{
     builder::DeviceBuilder,
     prelude::*,
     store::memory::MemoryStore,
-    transport::grpc::{Grpc, GrpcConfig},
+    transport::grpc::{Grpc, store::GrpcStore},
 };
 use eyre::{Context, OptionExt};
 use tokio::{
@@ -37,12 +37,12 @@ use crate::{GRPC_PORT, UUID, interfaces::INTERFACES};
 
 pub struct Node {
     handle: AbortHandle,
-    pub client: DeviceClient<Grpc<MemoryStore>>,
+    pub client: DeviceClient<Grpc, GrpcStore<MemoryStore>>,
 }
 
 impl Node {
     pub async fn recv(&mut self) -> eyre::Result<DeviceEvent> {
-        let event = timeout(Duration::from_secs(5), self.client.recv())
+        let event = timeout(Duration::from_secs(5), self.client.recv_data())
             .await?
             .ok_or_eyre("error from the sdk")?;
 
@@ -61,7 +61,7 @@ pub async fn init_node(
     barrier: &Arc<Barrier>,
     tasks: &mut JoinSet<eyre::Result<()>>,
 ) -> eyre::Result<Node> {
-    let grpc = GrpcConfig::from_url(UUID, format!("http://[::1]:{GRPC_PORT}"))?;
+    let grpc = Grpc::from_url(UUID, format!("http://[::1]:{GRPC_PORT}"))?;
 
     let mut builder = DeviceBuilder::new().store(MemoryStore::new());
 

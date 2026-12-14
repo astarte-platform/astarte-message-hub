@@ -34,15 +34,10 @@ pub mod systemd;
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use astarte_device_sdk::pairing::api::PairingApi;
-    use astarte_device_sdk::store::SqliteStore;
-    use astarte_device_sdk::transport::mqtt::Mqtt;
     use insta::assert_snapshot;
 
-    pub(crate) type MockClient =
-        astarte_device_sdk_mock::MockDeviceClient<Mqtt<SqliteStore, PairingApi>>;
-    pub(crate) type MockConnection =
-        astarte_device_sdk_mock::MockDeviceConnection<Mqtt<SqliteStore, PairingApi>>;
+    pub(crate) type MockClient = astarte_device_sdk_mock::MockDeviceClient;
+    pub(crate) type MockConnection = astarte_device_sdk_mock::MockDeviceConnection;
 
     macro_rules! with_settings {
         ($asserts:block) => {

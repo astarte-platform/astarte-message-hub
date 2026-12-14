@@ -357,9 +357,9 @@ async fn set_config(
 
     let invalid_config = state
         .validate
-        .read()
+        .lock()
         .await
-        .as_ref()
+        .as_mut()
         .is_some_and(|validate| !validate.can_change(&config));
 
     if invalid_config {
@@ -391,9 +391,9 @@ async fn upload_config(
 
     let invalid_config = state
         .validate
-        .read()
+        .lock()
         .await
-        .as_ref()
+        .as_mut()
         .is_some_and(|validate| !validate.can_change(&config));
 
     if invalid_config {
