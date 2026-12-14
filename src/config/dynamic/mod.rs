@@ -97,9 +97,9 @@ impl Validate {
     }
 }
 
-/// Trait to check if the device is paired
+/// Trait to check if the device is registered
 pub trait IsRegistered {
-    /// Che if the device is paired
+    /// Check if the device is registered
     fn is_registered(&mut self) -> bool;
 }
 

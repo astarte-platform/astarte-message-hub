@@ -15,7 +15,10 @@
 // limitations under the License.
 //
 // SPDX-License-Identifier: Apache-2.0
-
+use astarte_device_sdk::event::ConnectionEvent;
+use astarte_message_hub_proto::proto::{
+    GetConnectionStateResponse, IsConnectedResponse, IsRegisteredResponse, PropertyList,
+};
 use std::borrow::Borrow;
 use std::collections::{HashMap, HashSet};
 use std::fmt::{Display, Formatter};
@@ -36,16 +39,19 @@ use tokio::sync::RwLock;
 use tokio_stream::wrappers::ReceiverStream;
 use tonic::metadata::MetadataMap;
 use tonic::metadata::errors::InvalidMetadataValueBytes;
-use tonic::{Request, Response, Status};
+use tonic::{Code, Request, Response, Status};
 use tower::{Layer, Service};
-use tracing::{debug, error, info, trace};
+use tracing::{debug, error, info, instrument, trace};
 use uuid::Uuid;
 
 use crate::astarte::handler::DeviceError;
-use crate::astarte::{AstartePublisher, AstarteSubscriber, PropAccessExt};
+use crate::astarte::{AstarteConnection, AstartePublisher, AstarteSubscriber, PropAccessExt};
 use crate::cache::Introspection;
 use crate::error::AstarteMessageHubError;
-use crate::messages::{convert_data_into_proto, map_stored_properties_to_proto};
+use crate::messages::{
+    convert_connection_event_to_proto_connection_event, convert_data_into_proto,
+    map_stored_properties_to_proto,
+};
 
 type Resp<T> = Result<Response<T>, AstarteMessageHubError>;
 
@@ -86,7 +92,8 @@ where
         debug!("Node Attach Request");
         let node = req.into_inner();
 
-        let astarte_node = AstarteNode::from_json(node_id, &node.interfaces_json)?;
+        let astarte_node =
+            AstarteNode::from_json(node_id, &node.interfaces_json, node.connection_events)?;
 
         info!("Node attached {astarte_node:?}");
 
@@ -445,13 +452,14 @@ impl<R> RequestExt for Request<R> {
 #[tonic::async_trait]
 impl<T> MessageHub for AstarteMessageHub<T>
 where
-    T: Clone + AstartePublisher + AstarteSubscriber + PropAccessExt + 'static,
+    T: Clone + AstartePublisher + AstarteSubscriber + PropAccessExt + AstarteConnection + 'static,
 {
     type AttachStream = ReceiverStream<Result<MessageHubEvent, Status>>;
 
     /// Attach a node to the Message hub. If the node was successfully attached,
     /// the method returns a gRPC stream into which the events received
     /// from Astarte(based on the declared Introspection) will be redirected.
+    #[instrument(skip_all)]
     async fn attach(&self, request: Request<Node>) -> Result<Response<Self::AttachStream>, Status> {
         // retrieve the node id from the request metadata
         let node_id = request.get_node_id()?;
@@ -463,6 +471,7 @@ where
     }
 
     /// Send a message to Astarte for a node attached to the Astarte Message Hub.
+    #[instrument(skip_all)]
     async fn send(&self, request: Request<AstarteMessage>) -> Result<Response<()>, Status> {
         let node_id = request.get_node_id()?;
         debug!("Node {node_id} Send Request");
@@ -479,12 +488,14 @@ where
     }
 
     /// Remove an existing Node from Astarte Message Hub.
+    #[instrument(skip_all)]
     async fn detach(&self, request: Request<()>) -> Result<Response<()>, Status> {
         let id = request.get_node_id()?;
 
         self.detach_node(id).await.map_err(Status::from)
     }
 
+    #[instrument(skip_all)]
     async fn add_interfaces(
         &self,
         request: Request<InterfacesJson>,
@@ -501,6 +512,7 @@ where
             .map_err(Status::from)
     }
 
+    #[instrument(skip_all)]
     async fn remove_interfaces(
         &self,
         request: Request<InterfacesName>,
@@ -516,6 +528,7 @@ where
             .map_err(Status::from)
     }
 
+    #[instrument(skip_all)]
     async fn get_properties(
         &self,
         request: Request<InterfaceName>,
@@ -531,6 +544,7 @@ where
             .map_err(Status::from)
     }
 
+    #[instrument(skip_all)]
     async fn get_all_properties(
         &self,
         request: Request<PropertyFilter>,
@@ -546,6 +560,7 @@ where
             .map_err(Status::from)
     }
 
+    #[instrument(skip_all)]
     async fn get_property(
         &self,
         request: Request<PropertyIdentifier>,
@@ -560,6 +575,49 @@ where
             .await
             .map_err(Status::from)
     }
+    /// Check whether the device is registered in Astarte
+    #[instrument(skip_all)]
+    async fn is_registered(
+        &self,
+        _request: tonic::Request<()>,
+    ) -> Result<tonic::Response<IsRegisteredResponse>, tonic::Status> {
+        let registered = self.astarte_handler.is_registered().await?;
+
+        Ok(tonic::Response::new(IsRegisteredResponse { registered }))
+    }
+    /// Check whether the device is connected with Astarte
+    #[instrument(skip_all)]
+    async fn is_connected(
+        &self,
+        _request: tonic::Request<()>,
+    ) -> Result<tonic::Response<IsConnectedResponse>, tonic::Status> {
+        let connected = self.astarte_handler.is_connected().await?;
+
+        Ok(tonic::Response::new(IsConnectedResponse { connected }))
+    }
+
+    /// Get the current device connection status.
+    #[instrument(skip_all)]
+    async fn get_connection_state(
+        &self,
+        _request: tonic::Request<()>,
+    ) -> std::result::Result<tonic::Response<GetConnectionStateResponse>, tonic::Status> {
+        let state = convert_connection_event_to_proto_connection_event(ConnectionEvent::new(
+            self.astarte_handler.get_connection_state().await?,
+        ))
+        .state;
+
+        Ok(tonic::Response::new(GetConnectionStateResponse { state }))
+    }
+
+    /// Purge device owned properties to be able to resend only set ones
+    #[instrument(skip_all)]
+    async fn purge_device_properties(
+        &self,
+        _request: tonic::Request<PropertyList>,
+    ) -> std::result::Result<tonic::Response<()>, tonic::Status> {
+        Err(Status::new(Code::Unimplemented, "not implemented"))
+    }
 }
 
 /// A single node that can be connected to the Astarte message hub.
@@ -569,18 +627,29 @@ pub struct AstarteNode {
     pub id: Uuid,
     /// A vector of interfaces for this node.
     pub introspection: HashMap<String, Interface>,
+    /// Connection events
+    pub connection_events: bool,
 }
 
 impl AstarteNode {
     /// Instantiate a new node.
-    pub fn new(uuid: Uuid, introspection: HashMap<String, Interface>) -> Self {
+    pub fn new(
+        uuid: Uuid,
+        introspection: HashMap<String, Interface>,
+        connection_events: bool,
+    ) -> Self {
         AstarteNode {
             id: uuid,
             introspection,
+            connection_events,
         }
     }
 
-    pub fn from_json<S>(uuid: Uuid, interfaces_json: &[S]) -> Result<Self, DeviceError>
+    pub fn from_json<S>(
+        uuid: Uuid,
+        interfaces_json: &[S],
+        connection_events: bool,
+    ) -> Result<Self, DeviceError>
     where
         S: Borrow<str>,
     {
@@ -593,7 +662,7 @@ impl AstarteNode {
             })
             .try_collect()?;
 
-        Ok(Self::new(uuid, introspection))
+        Ok(Self::new(uuid, introspection, connection_events))
     }
 }
 
@@ -601,6 +670,7 @@ impl AstarteNode {
 mod test {
     use astarte_device_sdk::AstarteData as AstarteDataSdk;
     use astarte_device_sdk::error::{AstarteError, InterfaceError};
+    use astarte_device_sdk::event::DeviceStatus;
     use astarte_device_sdk::store::{StoredProp, UpdatedAt};
     use astarte_interfaces::schema::Ownership;
     use astarte_message_hub_proto::astarte_data::AstarteData as ProtoData;
@@ -692,6 +762,16 @@ mod test {
                 node_id: NodeId,
             ) -> Result<Vec<StoredProp>, AstarteMessageHubError>;
         }
+
+        #[async_trait]
+        impl AstarteConnection for AstarteHandler{
+            /// check if the device is registered on Astarte
+            async fn is_registered(&self) -> Result<bool, AstarteMessageHubError>;
+            /// check if the device is connected to Astarte
+            async fn is_connected(&self) -> Result<bool, AstarteMessageHubError>;
+            /// Get connection state with Astarte
+            async fn get_connection_state(&self) -> Result<DeviceStatus, AstarteMessageHubError>;
+        }
     }
 
     const SERV_OBJ_IFACE: &str = r#"
@@ -764,6 +844,7 @@ mod test {
         let interfaces = vec![SERV_PROPS_IFACE.to_string(), SERV_OBJ_IFACE.to_string()];
         let node = Node {
             interfaces_json: interfaces,
+            connection_events: false,
         };
 
         let mut req_node = Request::new(node);
@@ -844,6 +925,7 @@ mod test {
 
         let node = Node {
             interfaces_json: vec![],
+            connection_events: false,
         };
 
         // avoid inserting the node id
@@ -871,7 +953,10 @@ mod test {
 
         let interfaces_json = vec![SERV_PROPS_IFACE.to_string()];
 
-        let node = Node { interfaces_json };
+        let node = Node {
+            interfaces_json,
+            connection_events: false,
+        };
 
         let req_node = Request::new(node);
         let attach_result = msg_hub.attach(req_node).await;
@@ -1038,7 +1123,10 @@ mod test {
         let (msg_hub, _dir) = mock_msg_hub(mock_astarte).await;
 
         let interfaces_json = vec![SERV_PROPS_IFACE.to_string()];
-        let node = Node { interfaces_json };
+        let node = Node {
+            interfaces_json,
+            connection_events: false,
+        };
 
         let mut req_node_attach = Request::new(node);
         req_node_attach.extensions_mut().insert(NodeId(TEST_UUID));
@@ -1326,7 +1414,7 @@ mod test {
     fn failed_invalid_interface() {
         let interfaces = ["INVALID".to_string()];
 
-        let astarte_node = AstarteNode::from_json(TEST_UUID, &interfaces);
+        let astarte_node = AstarteNode::from_json(TEST_UUID, &interfaces, false);
 
         assert!(astarte_node.is_err())
     }
@@ -1470,8 +1558,10 @@ mod test {
         // CASE: node-id-bin present but not inserted in the Message Hub Node lists
         let req = create_http_req_with_metadata_node_id("http://localhost:50051/");
 
-        let msg_hub_nodes =
-            HashMap::from([(TEST_UUID, AstarteNode::new(TEST_UUID, HashMap::default()))]);
+        let msg_hub_nodes = HashMap::from([(
+            TEST_UUID,
+            AstarteNode::new(TEST_UUID, HashMap::default(), false),
+        )]);
 
         let mut service = create_node_interceptor_service(msg_hub_nodes);
 
