@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//    http://www.apache.org/licenses/LICENSE-2.0
+//     http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -23,7 +23,7 @@ use astarte_device_sdk::store::memory::MemoryStore;
 use astarte_device_sdk::transport::grpc::Grpc;
 use astarte_device_sdk::{DeviceClient, Value, prelude::*};
 use astarte_interfaces::Interface;
-use eyre::{Context, OptionExt, bail, ensure, eyre};
+use eyre::{Context, OptionExt, ensure, eyre};
 use interfaces::ServerAggregate;
 use itertools::Itertools;
 use tempfile::tempdir;
@@ -127,7 +127,7 @@ where
         }
     }
 
-    bail!("to many attempts")
+    Err(eyre!("to many attempts"))
 }
 
 #[instrument(skip_all)]
