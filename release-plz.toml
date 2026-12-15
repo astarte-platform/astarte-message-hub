@@ -29,6 +29,8 @@ git_release_body = """
 """
 changelog_path = "./CHANGELOG.md"
 repo_url = "https://github.com/astarte-platform/astarte-message-hub"
+# Astarte MSH is a binary
+semver_check = false
 
 [[package]]
 name = "astarte-message-hub"
