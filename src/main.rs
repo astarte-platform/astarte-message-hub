@@ -95,7 +95,7 @@ fn init_tracing() -> eyre::Result<()> {
         .with(default_layer)
         .with(tracing_error::ErrorLayer::default());
 
-    #[cfg(feature = "security-events")]
+    #[cfg(all(feature = "security-events", target_os = "linux"))]
     let subscribers = subscribers.with(
         tracing_journald::layer()?
             .with_syslog_identifier("astarte_sdk_security_events".to_string())

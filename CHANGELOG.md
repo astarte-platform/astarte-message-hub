@@ -22,8 +22,17 @@ SPDX-License-Identifier: Apache-2.0
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/), and this project
+adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.12.5](https://github.com/astarte-platform/astarte-message-hub/compare/v0.12.4...v0.12.5) - 2026-12-15
+
+### `astarte-message-hub` - [0.12.5](https://github.com/astarte-platform/astarte-message-hub/compare/v0.12.4...v0.12.5) - 2026-12-15
+
+#### Fixed
+
+- _(interfaces)_ update the dependency to fix a serialization bug with the required endpoints
+- _(ci)_ change permissions
 
 ## [0.12.4](https://github.com/astarte-platform/astarte-message-hub/compare/v0.12.3...v0.12.4) - 2026-10-01
 
