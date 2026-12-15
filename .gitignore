@@ -35,3 +35,4 @@ target/
 .envrc.private
 .venv/
 .direnv/
+.venv/

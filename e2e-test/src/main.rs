@@ -24,7 +24,7 @@ use astarte_device_sdk::transport::grpc::Grpc;
 use astarte_device_sdk::transport::grpc::store::GrpcStore;
 use astarte_device_sdk::{DeviceClient, Value, prelude::*};
 use astarte_interfaces::Interface;
-use eyre::{Context, OptionExt, bail, ensure, eyre};
+use eyre::{Context, OptionExt, ensure, eyre};
 use interfaces::ServerAggregate;
 use itertools::Itertools;
 use tempfile::tempdir;
@@ -128,7 +128,7 @@ where
         }
     }
 
-    bail!("to many attempts")
+    Err(eyre!("to many attempts"))
 }
 
 #[instrument(skip_all)]
