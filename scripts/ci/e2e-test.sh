@@ -8,7 +8,7 @@
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
 #
-#    http://www.apache.org/licenses/LICENSE-2.0
+#     http://www.apache.org/licenses/LICENSE-2.0
 #
 # Unless required by applicable law or agreed to in writing, software
 # distributed under the License is distributed on an "AS IS" BASIS,
@@ -34,6 +34,8 @@ export E2E_IGNORE_SSL=${E2E_IGNORE_SSL:-false}
 export E2E_API_URL=${E2E_API_URL:-https://api.$E2E_BASE_DOMAIN}
 export E2E_PAIRING_URL=${E2E_PAIRING_URL:-$E2E_API_URL/pairing}
 export E2E_INTERFACE_DIR=${E2E_INTERFACE_DIR:-e2e-test/interfaces}
+
+echo "Interfaces path: $(realpath "$E2E_INTERFACE_DIR")"
 
 # Install interfaces
 astartectl realm-management interfaces sync --non-interactive "$E2E_INTERFACE_DIR"/*.json

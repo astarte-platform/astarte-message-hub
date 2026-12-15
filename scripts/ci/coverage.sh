@@ -8,7 +8,7 @@
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
 #
-#    http://www.apache.org/licenses/LICENSE-2.0
+#     http://www.apache.org/licenses/LICENSE-2.0
 #
 # Unless required by applicable law or agreed to in writing, software
 # distributed under the License is distributed on an "AS IS" BASIS,
@@ -44,6 +44,7 @@ fi
 # You'll find the coverage report and `lcov` file under: $CARGO_TARGET_DIR/debug/coverage/
 #
 # Use absolute paths every where
+export RUSTUP_TOOLCHAIN="nightly"
 CARGO_TARGET_DIR=$(
     cargo metadata --format-version 1 --no-deps --locked |
         jq '.target_directory' --raw-output
@@ -74,15 +75,20 @@ gethtml_wrapper() {
 
 crate="astarte-message-hub"
 
+# Clean up old coverage artifacts
+rm -rf "$CARGO_TARGET_DIR/lcov" || true
+cargo llvm-cov clean || true
+
 if [[ -n "${EXPORT_FOR_CI:-}" ]]; then
+    rm "$PWD/coverage-$crate.info" || true
     out_path="$PWD/coverage-$crate.info"
 else
     mkdir -p "$CARGO_TARGET_DIR/lcov"
     out_path="$CARGO_TARGET_DIR/lcov/coverage-$crate.info"
 fi
 
-# Currently coverage on nightly doesn't work
-cargo +nightly llvm-cov \
+# Currently branch coverage can be broken on nightly
+cargo llvm-cov \
     --all-features -p "$crate" \
     --lcov \
     --output-path "$out_path"
