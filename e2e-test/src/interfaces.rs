@@ -19,9 +19,10 @@
 use astarte_device_sdk::astarte_device_error::Error;
 use astarte_device_sdk::types::TypeError;
 use astarte_device_sdk::{IntoAstarteObject, aggregate::AstarteObject};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::utils::{Timestamp, base64_decode, timestamp_from_rfc3339};
+use crate::utils::{base64_decode, timestamp_from_rfc3339};
 
 /// List of all the interfaces
 pub static INTERFACES: &[&str] = &[

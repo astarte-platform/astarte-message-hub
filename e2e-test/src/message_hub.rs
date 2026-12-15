@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//     http://www.apache.org/licenses/LICENSE-2.0
+//    http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -82,13 +82,12 @@ pub async fn init_message_hub(
     let db_path = format!("{path}/store.db");
     let store = SqliteStore::options().with_db_file(&db_path).await?;
 
-    let (client, connection) = DeviceBuilder::new()
-        .insecure_tls()?
-        .writable_dir(path)
-        .store(store)
-        .connection(mqtt_config)
-        .build()
-        .await?;
+    let mut builder = DeviceBuilder::new().writable_dir(path);
+    if read_env("E2E_IGNORE_SSL").is_ok() {
+        builder = builder.insecure_tls()?;
+    }
+
+    let (client, connection) = builder.store(store).connection(mqtt_config).build().await?;
 
     let (publisher, mut subscriber) = init_pub_sub(client);
 

@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//     http://www.apache.org/licenses/LICENSE-2.0
+//    http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -679,9 +679,9 @@ impl AstarteNode {
 #[cfg(test)]
 mod test {
     use astarte_device_sdk::AstarteData as AstarteDataSdk;
+    use astarte_device_sdk::Timestamp;
     use astarte_device_sdk::error::{AstarteError, InterfaceError};
     use astarte_device_sdk::event::DeviceStatus;
-    use astarte_device_sdk::jiff;
     use astarte_device_sdk::store::{StoredProp, UpdatedAt};
     use astarte_interfaces::schema::Ownership;
     use astarte_message_hub_proto::astarte_data::AstarteData as ProtoData;
@@ -1216,11 +1216,11 @@ mod test {
         let p1_dev = StoredProp::from_device(
             "io.demo.Values1".to_string(),
             "/1/test1".to_string(),
-            AstarteDataSdk::Boolean(true),
+            AstarteDataSdk::Integer(1),
             0,
             Ownership::Device,
             0,
-            UpdatedAt::new(jiff::Timestamp::now(), 0),
+            UpdatedAt::new(Timestamp::UNIX_EPOCH, 0),
         );
         let p2_dev = StoredProp::from_device(
             "io.demo.Values1".to_string(),
@@ -1229,7 +1229,7 @@ mod test {
             0,
             Ownership::Device,
             0,
-            UpdatedAt::new(jiff::Timestamp::now(), 0),
+            UpdatedAt::new(Timestamp::UNIX_EPOCH, 0),
         );
         let p1_serv = StoredProp::from_server(
             "io.demo.Values2".to_string(),
@@ -1237,7 +1237,7 @@ mod test {
             AstarteDataSdk::Boolean(true),
             0,
             Ownership::Server,
-            UpdatedAt::new(jiff::Timestamp::now(), 0),
+            UpdatedAt::new(Timestamp::UNIX_EPOCH, 0),
         );
 
         let all_props = vec![p1_dev.clone(), p2_dev.clone(), p1_serv.clone()];
@@ -1355,16 +1355,16 @@ mod test {
             0,
             Ownership::Device,
             0,
-            UpdatedAt::new(jiff::Timestamp::now(), 0),
+            UpdatedAt::new(Timestamp::UNIX_EPOCH, 0),
         );
         let prop2 = StoredProp::from_device(
             "io.demo.Values1".to_string(),
             "/1/test2".to_string(),
-            AstarteDataSdk::Integer(1),
+            AstarteDataSdk::Boolean(true),
             0,
             Ownership::Device,
             0,
-            UpdatedAt::new(jiff::Timestamp::now(), 0),
+            UpdatedAt::new(Timestamp::UNIX_EPOCH, 0),
         );
 
         let props = vec![prop1, prop2];

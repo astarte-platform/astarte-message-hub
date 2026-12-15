@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//     http://www.apache.org/licenses/LICENSE-2.0
+//    http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,6 +21,7 @@
 use astarte_device_sdk::aggregate::AstarteObject;
 use astarte_device_sdk::error::AstarteError;
 use astarte_device_sdk::event::DeviceStatus;
+use astarte_device_sdk::introspection::DeviceIntrospection;
 use astarte_device_sdk::properties::PropAccess;
 use astarte_device_sdk::store::StoredProp;
 use astarte_device_sdk::{AstarteData, Client};
@@ -44,12 +45,11 @@ use tonic::{Code, Status};
 use tracing::{debug, error, info, trace};
 use uuid::Uuid;
 
-use super::sdk::DeviceIntrospection;
 use super::{AstarteConnection, AstartePublisher, AstarteSubscriber, PropAccessExt, Subscription};
 use crate::error::AstarteMessageHubError;
 use crate::messages::{
     convert_connection_event_to_proto_connection_event, convert_data_event_to_message,
-    convert_proto_into_data, convert_timestamp_to_jiff_timestamp,
+    convert_proto_into_data, convert_timestamp_to_jiff,
 };
 use crate::server::{AstarteNode, NodeId};
 
@@ -225,7 +225,7 @@ pub struct DevicePublisher<C> {
 }
 
 impl<C> DevicePublisher<C> {
-    /// Constructs a new handler from the [AstarteDeviceSdk](astarte_device_sdk::AstarteDeviceSdk)
+    /// Constructs a new handler from the [`Client`]
     fn new(client: C, subscribers: SubscribersMap) -> Self {
         DevicePublisher {
             client,
@@ -254,7 +254,7 @@ impl<C> DevicePublisher<C> {
         let client = self.client.clone();
 
         if let Some(timestamp) = data.timestamp {
-            let timestamp = convert_timestamp_to_jiff_timestamp(timestamp)?;
+            let timestamp = convert_timestamp_to_jiff(timestamp)?;
 
             client
                 .send_individual_with_timestamp(interface_name, path, astarte_data, timestamp)
@@ -287,7 +287,7 @@ impl<C> DevicePublisher<C> {
         let client = self.client.clone();
 
         if let Some(timestamp) = timestamp {
-            let timestamp = convert_timestamp_to_jiff_timestamp(timestamp)?;
+            let timestamp = convert_timestamp_to_jiff(timestamp)?;
 
             client
                 .send_object_with_timestamp(interface_name, path, aggr, timestamp)
@@ -691,25 +691,25 @@ where
     C: Client,
 {
     async fn is_registered(&self) -> Result<bool, AstarteMessageHubError> {
-        Ok(self.client.clone().is_registered())
+        Ok(self.client.is_registered())
     }
 
     async fn is_connected(&self) -> Result<bool, AstarteMessageHubError> {
-        Ok(self.client.clone().is_connected())
+        Ok(self.client.is_connected())
     }
 
     async fn is_online(&self) -> Result<bool, AstarteMessageHubError> {
-        Ok(self.client.clone().is_online())
+        Ok(self.client.is_online())
     }
 
     async fn get_connection_state(&self) -> Result<DeviceStatus, AstarteMessageHubError> {
-        Ok(self.client.clone().get_status().status())
+        Ok(self.client.get_status().status())
     }
 }
 
 #[cfg(test)]
 mod test {
-    use crate::messages::convert_jiff_timestamp_to_timestamp;
+    use crate::messages::convert_jiff_to_timestamp;
     use crate::tests::{MockClient, MockConnection};
 
     use super::*;
@@ -718,11 +718,11 @@ mod test {
     use std::str::FromStr;
 
     use astarte_device_sdk::error::{AstarteError, ErrorKind};
-    use astarte_device_sdk::{Value, jiff};
+    use astarte_device_sdk::{Timestamp, Value};
     use astarte_device_sdk_mock::mockall::Sequence;
     use astarte_message_hub_proto::AstarteData;
     use astarte_message_hub_proto::astarte_data::AstarteData as ProtoData;
-    use mockall::*;
+    use mockall::predicate;
 
     const SERV_PROPS_IFACE: &str = r#"
         {
@@ -896,7 +896,7 @@ mod test {
                     path: path.to_string(),
                     data: Value::Individual {
                         data: value.into(),
-                        timestamp: jiff::Timestamp::default(),
+                        timestamp: Timestamp::UNIX_EPOCH,
                     },
                 }))
             });
@@ -1079,7 +1079,7 @@ mod test {
     async fn publish_individual_with_timestamp_success() {
         let expected_interface_name = "io.demo.Properties";
         let expected_path = "/test";
-        let expected_timestamp = convert_jiff_timestamp_to_timestamp(jiff::Timestamp::now());
+        let expected_timestamp = convert_jiff_to_timestamp(Timestamp::now());
         let expected_data = AstarteData {
             astarte_data: Some(ProtoData::Integer(5)),
         };
@@ -1108,9 +1108,7 @@ mod test {
                         predicate::eq(expected_interface_name),
                         predicate::eq(expected_path),
                         predicate::eq(convert_proto_into_data(expected_data).unwrap()),
-                        predicate::eq(
-                            convert_timestamp_to_jiff_timestamp(expected_timestamp).unwrap(),
-                        ),
+                        predicate::eq(convert_timestamp_to_jiff(expected_timestamp).unwrap()),
                     )
                     .returning(|_, _, _, _| Ok(()));
 
@@ -1184,7 +1182,7 @@ mod test {
     async fn publish_individual_with_timestamp_failed() {
         let expected_interface_name = "io.demo.Properties";
         let expected_path = "/test";
-        let expected_timestamp = convert_jiff_timestamp_to_timestamp(jiff::Timestamp::now());
+        let expected_timestamp = convert_jiff_to_timestamp(Timestamp::now());
         let expected_data = AstarteData {
             astarte_data: Some(ProtoData::Integer(5)),
         };
@@ -1213,9 +1211,7 @@ mod test {
                         predicate::eq(expected_interface_name),
                         predicate::eq(expected_path),
                         predicate::eq(convert_proto_into_data(expected_data).unwrap()),
-                        predicate::eq(
-                            convert_timestamp_to_jiff_timestamp(expected_timestamp).unwrap(),
-                        ),
+                        predicate::eq(convert_timestamp_to_jiff(expected_timestamp).unwrap()),
                     )
                     .returning(|_, _, _, _| {
                         Err(AstarteError::new(ErrorKind::Interface(
@@ -1329,14 +1325,14 @@ mod test {
                 .map(|(k, v)| (k, convert_proto_into_data(v).unwrap())),
         );
 
-        let expected_timestamp = jiff::Timestamp::now();
+        let expected_timestamp = Timestamp::now();
 
         let astarte_message = create_astarte_message(
             expected_interface_name,
             "/test",
             Some(Payload::DatastreamObject(AstarteDatastreamObject {
                 data,
-                timestamp: Some(convert_jiff_timestamp_to_timestamp(expected_timestamp)),
+                timestamp: Some(convert_jiff_to_timestamp(expected_timestamp)),
             })),
         );
 
@@ -1466,14 +1462,14 @@ mod test {
                 .map(|(k, v)| (k, convert_proto_into_data(v).unwrap())),
         );
 
-        let expected_timestamp = jiff::Timestamp::now();
+        let expected_timestamp = Timestamp::now();
 
         let astarte_message = create_astarte_message(
             expected_interface_name,
             "/test",
             Some(Payload::DatastreamObject(AstarteDatastreamObject {
                 data,
-                timestamp: Some(convert_jiff_timestamp_to_timestamp(expected_timestamp)),
+                timestamp: Some(convert_jiff_to_timestamp(expected_timestamp)),
             })),
         );
 

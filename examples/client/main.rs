@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//     http://www.apache.org/licenses/LICENSE-2.0
+//    http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,11 +18,10 @@
 
 //! Astarte Message Hub client example, will send the uptime every 3 seconds to Astarte.
 
-use astarte_device_sdk::Connection;
 use astarte_device_sdk::builder::DeviceBuilder;
-use astarte_device_sdk::client::Client;
 use astarte_device_sdk::store::memory::MemoryStore;
 use astarte_device_sdk::transport::grpc::Grpc;
+use astarte_device_sdk::{Client, Connection};
 use clap::Parser;
 use std::time;
 use tokio::signal::ctrl_c;
@@ -87,12 +86,12 @@ async fn main() -> Result<(), DynError> {
 
     let mut tasks = JoinSet::<Result<(), DynError>>::new();
 
-    let mut client_cl = client.clone();
+    let client_cl = client.clone();
 
     tasks.spawn(async move {
         info!("start receiving messages from the Astarte Message Hub Server");
 
-        while let Some(event) = client_cl.recv().await {
+        while let Some(event) = client_cl.recv_data().await {
             info!("received {event:?}");
         }
 

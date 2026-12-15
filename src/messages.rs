@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//     http://www.apache.org/licenses/LICENSE-2.0
+//    http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -21,9 +21,9 @@
 //! This module is used to not enable the `message-hub` feature in the sdk, since we only use the
 //! conversions and not the actual connection.
 
+use astarte_device_sdk::Timestamp as JiffTimestamp;
 use astarte_device_sdk::store::StoredProp;
-use astarte_device_sdk::{AstarteData, ConnectionEvent, DeviceEvent};
-use astarte_device_sdk::{DeviceStatus, jiff};
+use astarte_device_sdk::{AstarteData, ConnectionEvent, DeviceEvent, DeviceStatus};
 use astarte_interfaces::schema::Ownership;
 use astarte_message_hub_proto::astarte_message::Payload;
 use astarte_message_hub_proto::prost_types::Timestamp;
@@ -41,7 +41,7 @@ pub(crate) fn convert_data_event_to_message(event: DeviceEvent) -> AstarteMessag
         astarte_device_sdk::Value::Individual { data, timestamp } => {
             let data = AstarteDatastreamIndividual {
                 data: Some(convert_data_into_proto(data)),
-                timestamp: Some(convert_jiff_timestamp_to_timestamp(timestamp)),
+                timestamp: Some(convert_jiff_to_timestamp(timestamp)),
             };
 
             Payload::DatastreamIndividual(data)
@@ -54,7 +54,7 @@ pub(crate) fn convert_data_event_to_message(event: DeviceEvent) -> AstarteMessag
 
             Payload::DatastreamObject(AstarteDatastreamObject {
                 data,
-                timestamp: Some(convert_jiff_timestamp_to_timestamp(timestamp)),
+                timestamp: Some(convert_jiff_to_timestamp(timestamp)),
             })
         }
         astarte_device_sdk::Value::Property(astarte_data) => {
@@ -128,9 +128,7 @@ pub(crate) fn convert_data_into_proto(data: AstarteData) -> ProtoDataWrapper {
         AstarteData::LongInteger(value) => ProtoData::LongInteger(value),
         AstarteData::String(value) => ProtoData::String(value),
         AstarteData::BinaryBlob(value) => ProtoData::BinaryBlob(value),
-        AstarteData::DateTime(value) => {
-            ProtoData::DateTime(convert_jiff_timestamp_to_timestamp(value))
-        }
+        AstarteData::DateTime(value) => ProtoData::DateTime(convert_jiff_to_timestamp(value)),
         AstarteData::DoubleArray(values) => {
             ProtoData::DoubleArray(astarte_message_hub_proto::AstarteDoubleArray {
                 values: values.into_iter().map(Into::into).collect(),
@@ -154,10 +152,7 @@ pub(crate) fn convert_data_into_proto(data: AstarteData) -> ProtoDataWrapper {
             ProtoData::BinaryBlobArray(astarte_message_hub_proto::AstarteBinaryBlobArray { values })
         }
         AstarteData::DateTimeArray(values) => {
-            let values = values
-                .into_iter()
-                .map(convert_jiff_timestamp_to_timestamp)
-                .collect();
+            let values = values.into_iter().map(convert_jiff_to_timestamp).collect();
 
             ProtoData::DateTimeArray(astarte_message_hub_proto::AstarteDateTimeArray { values })
         }
@@ -179,7 +174,7 @@ pub(crate) fn convert_proto_into_data(
         })?;
 
     match astarte_data {
-        ProtoData::DateTime(v) => convert_timestamp_to_jiff_timestamp(v).map(AstarteData::DateTime),
+        ProtoData::DateTime(v) => convert_timestamp_to_jiff(v).map(AstarteData::DateTime),
         ProtoData::Double(v) => AstarteData::try_from(v).map_err(|error| {
             error!(%error, "couldn't convert double");
 
@@ -207,29 +202,31 @@ pub(crate) fn convert_proto_into_data(
         ProtoData::DateTimeArray(arr) => arr
             .values
             .into_iter()
-            .map(convert_timestamp_to_jiff_timestamp)
-            .collect::<Result<Vec<jiff::Timestamp>, AstarteMessageHubError>>()
+            .map(convert_timestamp_to_jiff)
+            .collect::<Result<Vec<JiffTimestamp>, AstarteMessageHubError>>()
             .map(AstarteData::DateTimeArray),
     }
 }
 
 /// Convert between timestamp types.
-///
-/// Convert a protobuf timestamp to a jiff timestamp
-pub(crate) fn convert_timestamp_to_jiff_timestamp(
-    timestamp: Timestamp,
-) -> Result<jiff::Timestamp, AstarteMessageHubError> {
-    let Timestamp { seconds, nanos } = timestamp.normalized();
-    jiff::Timestamp::new(seconds, nanos).map_err(|_err| AstarteMessageHubError::Conversion {
-        ctx: "invalid timestamp",
-    })
+pub(crate) fn convert_jiff_to_timestamp(timestamp: JiffTimestamp) -> Timestamp {
+    let seconds = timestamp.as_second();
+    let nanos = timestamp.subsec_nanosecond();
+
+    Timestamp { seconds, nanos }.normalized()
 }
 
-/// Convert a jiff timestamp to a protobuf timestamp
-pub(crate) fn convert_jiff_timestamp_to_timestamp(timestamp: jiff::Timestamp) -> Timestamp {
-    let sig = timestamp.as_duration();
-    Timestamp {
-        seconds: sig.as_secs(),
-        nanos: sig.subsec_nanos(),
-    }
+/// Convert between timestamp types.
+pub(crate) fn convert_timestamp_to_jiff(
+    timestamp: Timestamp,
+) -> Result<JiffTimestamp, AstarteMessageHubError> {
+    let Timestamp { seconds, nanos } = timestamp.normalized();
+
+    JiffTimestamp::new(seconds, nanos).map_err(|error| {
+        error!(%error, %timestamp, "couldn't convert timestamp");
+
+        AstarteMessageHubError::Conversion {
+            ctx: "invalid timestamp",
+        }
+    })
 }
