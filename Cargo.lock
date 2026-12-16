@@ -321,6 +321,7 @@ dependencies = [
  "pretty_assertions",
  "reqwest",
  "rstest",
+ "rustc-hash",
  "rustls",
  "rustls-platform-verifier",
  "serde",

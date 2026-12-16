@@ -18,6 +18,7 @@
 
 //! Connection with astarte for the Message Hub
 use astarte_device_sdk::AstarteData;
+use astarte_device_sdk::error::AstarteError;
 use astarte_device_sdk::event::DeviceStatus;
 use astarte_device_sdk::store::StoredProp;
 use astarte_interfaces::Interface;
@@ -88,6 +89,12 @@ pub trait AstarteConnection: Send + Sync {
     async fn is_connected(&self) -> Result<bool, AstarteMessageHubError>;
     /// Get connection state with Astarte
     async fn get_connection_state(&self) -> Result<DeviceStatus, AstarteMessageHubError>;
+    /// Unset a property from Astarte
+    async fn unset_property(
+        &self,
+        interface_name: &str,
+        mapping_path: &str,
+    ) -> Result<(), AstarteError>;
 }
 
 /// Values returned after a node has subscribed.
