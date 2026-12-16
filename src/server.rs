@@ -27,23 +27,6 @@ use std::str::FromStr;
 use std::sync::Arc;
 use std::task::{Context, Poll};
 
-use astarte_interfaces::Interface;
-use astarte_message_hub_proto::message_hub_server::MessageHub;
-use astarte_message_hub_proto::{
-    AstarteMessage, AstartePropertyIndividual, InterfaceName, InterfacesJson, InterfacesName,
-    MessageHubEvent, Node, PropertyFilter, PropertyIdentifier, StoredProperties,
-};
-use axum::http::{self, Uri};
-use itertools::Itertools;
-use tokio::sync::RwLock;
-use tokio_stream::wrappers::ReceiverStream;
-use tonic::metadata::MetadataMap;
-use tonic::metadata::errors::InvalidMetadataValueBytes;
-use tonic::{Code, Request, Response, Status};
-use tower::{Layer, Service};
-use tracing::{debug, error, info, instrument, trace};
-use uuid::Uuid;
-
 use crate::astarte::handler::DeviceError;
 use crate::astarte::{AstarteConnection, AstartePublisher, AstarteSubscriber, PropAccessExt};
 use crate::cache::Introspection;
@@ -52,6 +35,23 @@ use crate::messages::{
     convert_connection_event_to_proto_connection_event, convert_data_into_proto,
     map_stored_properties_to_proto,
 };
+use astarte_interfaces::Interface;
+use astarte_message_hub_proto::message_hub_server::MessageHub;
+use astarte_message_hub_proto::{
+    AstarteMessage, AstartePropertyIndividual, InterfaceName, InterfacesJson, InterfacesName,
+    MessageHubEvent, Node, Ownership, PropertyFilter, PropertyIdentifier, StoredProperties,
+};
+use axum::http::{self, Uri};
+use itertools::Itertools;
+use rustc_hash::FxHashSet;
+use tokio::sync::RwLock;
+use tokio_stream::wrappers::ReceiverStream;
+use tonic::metadata::MetadataMap;
+use tonic::metadata::errors::InvalidMetadataValueBytes;
+use tonic::{Request, Response, Status};
+use tower::{Layer, Service};
+use tracing::{debug, error, info, instrument, trace};
+use uuid::Uuid;
 
 type Resp<T> = Result<Response<T>, AstarteMessageHubError>;
 
@@ -614,9 +614,44 @@ where
     #[instrument(skip_all)]
     async fn purge_device_properties(
         &self,
-        _request: tonic::Request<PropertyList>,
+        request: tonic::Request<PropertyList>,
     ) -> std::result::Result<tonic::Response<()>, tonic::Status> {
-        Err(Status::new(Code::Unimplemented, "not implemented"))
+        // retrieve the node id
+        let node_id = *request.get_node_id()?;
+        let properties = self
+            .get_node_all_properties(
+                node_id,
+                PropertyFilter {
+                    ownership: Some(i32::from(Ownership::Device)),
+                },
+            )
+            .await
+            .map_err(Status::from)?
+            .get_ref()
+            .clone()
+            .properties;
+
+        let updated_properties = request
+            .into_inner()
+            .properties
+            .into_iter()
+            .collect::<FxHashSet<PropertyIdentifier>>();
+
+        let filter = properties.iter().filter_map(|property| {
+            let prop = PropertyIdentifier {
+                interface_name: property.clone().interface_name,
+                path: property.clone().path,
+            };
+            (!updated_properties.contains(&prop)).then_some(prop)
+        });
+
+        for property in filter {
+            self.astarte_handler
+                .unset_property(&property.interface_name, &property.path)
+                .await
+                .map_err(|err| tonic::Status::internal(err.to_string()))?;
+        }
+        Ok(tonic::Response::new(()))
     }
 }
 
@@ -771,6 +806,12 @@ mod test {
             async fn is_connected(&self) -> Result<bool, AstarteMessageHubError>;
             /// Get connection state with Astarte
             async fn get_connection_state(&self) -> Result<DeviceStatus, AstarteMessageHubError>;
+            /// Unset a property from Astarte
+            async fn unset_property(
+                &self,
+                interface_name: &str,
+                mapping_path: &str,
+            ) -> Result<(), AstarteError>;
         }
     }
 
@@ -1567,6 +1608,65 @@ mod test {
 
         let res = service.call(req).await;
 
+        assert!(res.is_ok());
+    }
+    #[tokio::test]
+    async fn test_purge_properties() {
+        let mut mock_astarte = MockAstarteHandler::new();
+        let prop1 = StoredProp::from_device(
+            "io.demo.Values1".to_string(),
+            "/1/test1".to_string(),
+            AstarteDataSdk::Integer(1),
+            0,
+            Ownership::Device,
+            0,
+            UpdatedAt::new(Utc::now(), 0),
+        );
+        let prop2 = StoredProp::from_device(
+            "io.demo.Values1".to_string(),
+            "/1/test2".to_string(),
+            AstarteDataSdk::Integer(1),
+            0,
+            Ownership::Device,
+            0,
+            UpdatedAt::new(Utc::now(), 0),
+        );
+        let props = vec![prop1, prop2];
+
+        let list_of_properties = PropertyList {
+            properties: vec![PropertyIdentifier {
+                interface_name: "io.demo.Values1".to_string(),
+                path: "/1/test2".to_string(),
+            }],
+        };
+        // expect get_properties
+        mock_astarte
+            .expect_device_props()
+            .once()
+            .return_once(|_| Ok(props));
+
+        mock_astarte.expect_subscribe().returning(|node| {
+            let (_, rx) = mpsc::channel(2);
+            Ok(Subscription {
+                added_interfaces: node.introspection.values().cloned().collect(),
+                receiver: rx,
+            })
+        });
+        mock_astarte
+            .expect_clone()
+            .returning(MockAstarteHandler::new);
+
+        mock_astarte
+            .expect_unset_property()
+            .once()
+            .returning(|_: &str, _: &str| Ok(()));
+
+        let mut request = tonic::Request::new(list_of_properties);
+        request.extensions_mut().insert::<NodeId>(NodeId(TEST_UUID));
+        let msg_hub = mock_msg_hub(mock_astarte).await.0;
+        let _attach_result = attach(TEST_UUID, &msg_hub).await;
+
+        let res = msg_hub.purge_device_properties(request).await;
         assert!(res.is_ok());
     }
 }

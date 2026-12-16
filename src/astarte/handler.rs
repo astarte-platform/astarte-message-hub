@@ -685,7 +685,7 @@ where
     }
 }
 
-#[async_trait::async_trait]
+#[async_trait]
 impl<C> AstarteConnection for DevicePublisher<C>
 where
     C: Client,
@@ -700,6 +700,16 @@ where
 
     async fn get_connection_state(&self) -> Result<DeviceStatus, AstarteMessageHubError> {
         Ok(self.client.clone().get_status())
+    }
+    /// Unset a property from Astarte
+    async fn unset_property(
+        &self,
+        interface_name: &str,
+        mapping_path: &str,
+    ) -> Result<(), AstarteError> {
+        self.client
+            .unset_property(interface_name, mapping_path)
+            .await
     }
 }
 
