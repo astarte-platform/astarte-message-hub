@@ -86,6 +86,8 @@ pub trait AstarteConnection: Send + Sync {
     async fn is_registered(&self) -> Result<bool, AstarteMessageHubError>;
     /// check if the device is connected to Astarte
     async fn is_connected(&self) -> Result<bool, AstarteMessageHubError>;
+    /// check if the device is online to Astarte
+    async fn is_online(&self) -> Result<bool, AstarteMessageHubError>;
     /// Get connection state with Astarte
     async fn get_connection_state(&self) -> Result<DeviceStatus, AstarteMessageHubError>;
 }

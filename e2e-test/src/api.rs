@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//    http://www.apache.org/licenses/LICENSE-2.0
+//     http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -282,7 +282,7 @@ impl Api {
             AstarteData::LongInteger(v) => Value::from(*v),
             AstarteData::String(v) => Value::from(v.as_str()),
             AstarteData::BinaryBlob(v) => Value::from(base64_encode(v)),
-            AstarteData::DateTime(v) => Value::from(v.to_rfc3339()),
+            AstarteData::DateTime(v) => Value::from(v.to_string()),
             AstarteData::DoubleArray(v) => Value::from(v.iter().map(|v| **v).collect_vec()),
             AstarteData::IntegerArray(v) => Value::from(v.as_slice()),
             AstarteData::BooleanArray(v) => Value::from(v.as_slice()),
@@ -292,7 +292,7 @@ impl Api {
                 Value::from(v.iter().map(base64_encode).collect::<Vec<_>>())
             }
             AstarteData::DateTimeArray(v) => {
-                Value::from(v.iter().map(|d| d.to_rfc3339()).collect::<Vec<_>>())
+                Value::from(v.iter().map(|d| d.to_string()).collect::<Vec<_>>())
             }
         };
 

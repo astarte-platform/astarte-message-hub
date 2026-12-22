@@ -22,7 +22,7 @@ use std::{env::VarError, future::Future, sync::Arc};
 use astarte_device_sdk::store::memory::MemoryStore;
 use astarte_device_sdk::transport::grpc::Grpc;
 use astarte_device_sdk::transport::grpc::store::GrpcStore;
-use astarte_device_sdk::{DeviceClient, Value, prelude::*};
+use astarte_device_sdk::{DeviceClient, Value, jiff, prelude::*};
 use astarte_interfaces::Interface;
 use eyre::{Context, OptionExt, bail, ensure, eyre};
 use interfaces::ServerAggregate;
@@ -220,7 +220,7 @@ async fn send_device_data(node: &mut Node, api: &Api, barrier: &Barrier) -> eyre
                 DeviceAggregate::name(),
                 DeviceAggregate::path(),
                 DeviceAggregate::default().into_object()?,
-                chrono::Utc::now(),
+                jiff::Timestamp::now(),
             )
             .await?;
 
@@ -251,7 +251,7 @@ async fn send_device_data(node: &mut Node, api: &Api, barrier: &Barrier) -> eyre
                     DeviceDatastream::name(),
                     &format!("/{endpoint}"),
                     value,
-                    chrono::Utc::now(),
+                    jiff::Timestamp::now(),
                 )
                 .await?;
 
@@ -517,7 +517,7 @@ async fn extend_node_interfaces(
                     AdditionalDeviceDatastream::name(),
                     &format!("/{endpoint}"),
                     value,
-                    chrono::Utc::now(),
+                    jiff::Timestamp::now(),
                 )
                 .await?;
 

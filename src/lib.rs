@@ -26,7 +26,7 @@ pub mod config;
 pub mod error;
 #[cfg(feature = "security-events")]
 pub mod events;
-mod messages;
+pub mod messages;
 mod server;
 pub mod store;
 #[cfg(all(feature = "systemd", target_os = "linux"))]

@@ -227,14 +227,16 @@ pub enum ConnectionState {
     Connecting = 4,
     /// Device connected with Astarte.
     Connected = 5,
+    /// Device online
+    Online = 6,
     /// Device disconnected from Astarte.
     ///
     /// This can be caused by a Network or Application error.
-    Disconnected = 6,
+    Disconnected = 7,
     /// The device is in an unknown connection state.
     ///
     /// This will be used for forward compatibility and possible state errors.
-    Unknown = 7,
+    Unknown = 8,
 }
 impl ConnectionState {
     /// String value of the enum field names used in the ProtoBuf definition.
@@ -249,6 +251,7 @@ impl ConnectionState {
             Self::Registered => "CONNECTION_STATE_REGISTERED",
             Self::Connecting => "CONNECTION_STATE_CONNECTING",
             Self::Connected => "CONNECTION_STATE_CONNECTED",
+            Self::Online => "CONNECTION_STATE_ONLINE",
             Self::Disconnected => "CONNECTION_STATE_DISCONNECTED",
             Self::Unknown => "CONNECTION_STATE_UNKNOWN",
         }
@@ -262,6 +265,7 @@ impl ConnectionState {
             "CONNECTION_STATE_REGISTERED" => Some(Self::Registered),
             "CONNECTION_STATE_CONNECTING" => Some(Self::Connecting),
             "CONNECTION_STATE_CONNECTED" => Some(Self::Connected),
+            "CONNECTION_STATE_ONLINE" => Some(Self::Online),
             "CONNECTION_STATE_DISCONNECTED" => Some(Self::Disconnected),
             "CONNECTION_STATE_UNKNOWN" => Some(Self::Unknown),
             _ => None,
@@ -700,6 +704,13 @@ pub struct IsConnectedResponse {
     #[prost(bool, tag = "1")]
     pub connected: bool,
 }
+/// Response for IsOnline rpc.
+#[allow(clippy::all)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct IsOnlineResponse {
+    #[prost(bool, tag = "1")]
+    pub online: bool,
+}
 /// Response for GetConnectionState rpc.
 #[allow(clippy::all)]
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
@@ -990,6 +1001,24 @@ pub mod message_hub_client {
             ));
             self.inner.unary(req, path, codec).await
         }
+        /// Check whether the device is online
+        pub async fn is_online(
+            &mut self,
+            request: impl tonic::IntoRequest<()>,
+        ) -> std::result::Result<tonic::Response<super::IsOnlineResponse>, tonic::Status> {
+            self.inner.ready().await.map_err(|e| {
+                tonic::Status::unknown(format!("Service was not ready: {}", e.into()))
+            })?;
+            let codec = tonic_prost::ProstCodec::default();
+            let path =
+                http::uri::PathAndQuery::from_static("/astarteplatform.msghub.MessageHub/IsOnline");
+            let mut req = request.into_request();
+            req.extensions_mut().insert(GrpcMethod::new(
+                "astarteplatform.msghub.MessageHub",
+                "IsOnline",
+            ));
+            self.inner.unary(req, path, codec).await
+        }
         /// Get the current device connection status.
         pub async fn get_connection_state(
             &mut self,
@@ -1101,6 +1130,11 @@ pub mod message_hub_server {
             &self,
             request: tonic::Request<()>,
         ) -> std::result::Result<tonic::Response<super::IsConnectedResponse>, tonic::Status>;
+        /// Check whether the device is online
+        async fn is_online(
+            &self,
+            request: tonic::Request<()>,
+        ) -> std::result::Result<tonic::Response<super::IsOnlineResponse>, tonic::Status>;
         /// Get the current device connection status.
         async fn get_connection_state(
             &self,
@@ -1546,6 +1580,41 @@ pub mod message_hub_server {
                     let inner = self.inner.clone();
                     let fut = async move {
                         let method = IsConnectedSvc(inner);
+                        let codec = tonic_prost::ProstCodec::default();
+                        let mut grpc = tonic::server::Grpc::new(codec)
+                            .apply_compression_config(
+                                accept_compression_encodings,
+                                send_compression_encodings,
+                            )
+                            .apply_max_message_size_config(
+                                max_decoding_message_size,
+                                max_encoding_message_size,
+                            );
+                        let res = grpc.unary(method, req).await;
+                        Ok(res)
+                    };
+                    Box::pin(fut)
+                }
+                "/astarteplatform.msghub.MessageHub/IsOnline" => {
+                    #[allow(non_camel_case_types)]
+                    struct IsOnlineSvc<T: MessageHub>(pub Arc<T>);
+                    impl<T: MessageHub> tonic::server::UnaryService<()> for IsOnlineSvc<T> {
+                        type Response = super::IsOnlineResponse;
+                        type Future = BoxFuture<tonic::Response<Self::Response>, tonic::Status>;
+                        fn call(&mut self, request: tonic::Request<()>) -> Self::Future {
+                            let inner = Arc::clone(&self.0);
+                            let fut =
+                                async move { <T as MessageHub>::is_online(&inner, request).await };
+                            Box::pin(fut)
+                        }
+                    }
+                    let accept_compression_encodings = self.accept_compression_encodings;
+                    let send_compression_encodings = self.send_compression_encodings;
+                    let max_decoding_message_size = self.max_decoding_message_size;
+                    let max_encoding_message_size = self.max_encoding_message_size;
+                    let inner = self.inner.clone();
+                    let fut = async move {
+                        let method = IsOnlineSvc(inner);
                         let codec = tonic_prost::ProstCodec::default();
                         let mut grpc = tonic::server::Grpc::new(codec)
                             .apply_compression_config(

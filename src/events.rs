@@ -18,8 +18,7 @@
 
 //! Security events
 
-use astarte_device_sdk::Client;
-use chrono::Utc;
+use astarte_device_sdk::{Client, jiff};
 use std::time::Duration;
 use tokio_util::sync::CancellationToken;
 use tracing::debug;
@@ -35,7 +34,7 @@ where
     let mut interval = tokio::time::interval(CHECK_CERT_INTERVAL);
 
     while let Some(_instant) = cancel.run_until_cancelled(interval.tick()).await {
-        let check_datetime = Utc::now() + CHECK_CERT_INTERVAL;
+        let check_datetime = jiff::Timestamp::now() + CHECK_CERT_INTERVAL;
 
         let Some(cert_check) = cancel
             .run_until_cancelled(client.is_valid_at(check_datetime))
