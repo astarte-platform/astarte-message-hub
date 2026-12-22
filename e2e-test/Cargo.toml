@@ -6,7 +6,7 @@
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
 #
-#    http://www.apache.org/licenses/LICENSE-2.0
+#     http://www.apache.org/licenses/LICENSE-2.0
 #
 # Unless required by applicable law or agreed to in writing, software
 # distributed under the License is distributed on an "AS IS" BASIS,
@@ -32,11 +32,11 @@ astarte-interfaces.workspace = true
 astarte-message-hub = { path = ".." }
 astarte-message-hub-proto.workspace = true
 base64.workspace = true
-chrono.workspace = true
 color-eyre.workspace = true
 eyre.workspace = true
 futures.workspace = true
 itertools.workspace = true
+jiff = { workspace = true, features = ["serde"] }
 rustls.workspace = true
 serde.workspace = true
 serde_json.workspace = true

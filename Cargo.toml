@@ -29,7 +29,7 @@ edition = "2024"
 homepage = "https://astarte.cloud/"
 license = "Apache-2.0"
 repository = "https://github.com/astarte-platform/astarte-message-hub"
-rust-version = "1.88"
+rust-version = "1.89"
 
 [package]
 name = "astarte-message-hub"
@@ -68,7 +68,6 @@ astarte-message-hub-proto.workspace = true
 async-trait.workspace = true
 axum.workspace = true
 cfg-if = { workspace = true }
-chrono.workspace = true
 clap = { workspace = true, features = ["derive", "env"] }
 color-eyre.workspace = true
 dirs.workspace = true
@@ -113,15 +112,14 @@ rstest.workspace = true
 tempfile.workspace = true
 
 [workspace.dependencies]
-astarte-device-sdk = "0.14.2"
-astarte-device-sdk-mock = "0.14.2"
+astarte-device-sdk = "0.16.0-alpha.4"
+astarte-device-sdk-mock = "0.16.0-alpha.4"
 astarte-interfaces = "1.0.0"
 astarte-message-hub-proto = "0.10.1"
 async-trait = "0.1.89"
 axum = "0.8.9"
 base64 = "0.23.0"
 cfg-if = "1.0.4"
-chrono = "0.4.44"
 clap = "4.6.1"
 color-eyre = "0.6.5"
 dirs = "6.0.0"
@@ -130,6 +128,7 @@ eyre = "0.6.12"
 futures = "0.3.31"
 insta = "1.47.2"
 itertools = "0.15.0"
+jiff = "1.1.1"
 mockall = "0.15.0"
 pretty_assertions = "1.4.1"
 reqwest = { version = "0.13.3", default-features = false }
@@ -140,7 +139,7 @@ serde = "1.0.228"
 serde_json = "1.0.145"
 tempfile = "3.27.0"
 thiserror = "2.0.17"
-tokio = "1.52.3"
+tokio = "=1.54.2"
 tokio-stream = "0.1.17"
 tokio-util = "0.7.17"
 toml = "1.1.2"
