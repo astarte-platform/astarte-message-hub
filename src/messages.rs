@@ -21,6 +21,7 @@
 //! This module is used to not enable the `message-hub` feature in the sdk, since we only use the
 //! conversions and not the actual connection.
 
+use astarte_device_sdk::Timestamp as JiffTimestamp;
 use astarte_device_sdk::store::StoredProp;
 use astarte_device_sdk::{AstarteData, DeviceEvent};
 use astarte_interfaces::schema::Ownership;
@@ -31,7 +32,6 @@ use astarte_message_hub_proto::{
 };
 use astarte_message_hub_proto::{AstarteDatastreamIndividual, AstartePropertyIndividual};
 use astarte_message_hub_proto::{AstarteDatastreamObject, AstarteMessage};
-use chrono::{DateTime, Utc};
 use tracing::error;
 
 use crate::error::AstarteMessageHubError;
@@ -41,7 +41,7 @@ pub(crate) fn convert_event_to_message(event: DeviceEvent) -> AstarteMessage {
         astarte_device_sdk::Value::Individual { data, timestamp } => {
             let data = AstarteDatastreamIndividual {
                 data: Some(convert_data_into_proto(data)),
-                timestamp: Some(convert_chrono_to_timestamp(timestamp)),
+                timestamp: Some(convert_jiff_to_timestamp(timestamp)),
             };
 
             Payload::DatastreamIndividual(data)
@@ -54,7 +54,7 @@ pub(crate) fn convert_event_to_message(event: DeviceEvent) -> AstarteMessage {
 
             Payload::DatastreamObject(AstarteDatastreamObject {
                 data,
-                timestamp: Some(convert_chrono_to_timestamp(timestamp)),
+                timestamp: Some(convert_jiff_to_timestamp(timestamp)),
             })
         }
         astarte_device_sdk::Value::Property(astarte_data) => {
@@ -82,17 +82,18 @@ pub(crate) fn map_stored_properties_to_proto(
     let properties = props
         .into_iter()
         .map(|prop| {
-            let ownership = match prop.ownership {
+            let ownership = match prop.ownership() {
                 Ownership::Device => astarte_message_hub_proto::Ownership::Device,
                 Ownership::Server => astarte_message_hub_proto::Ownership::Server,
             };
 
+            let version_major = prop.interface_major();
             let data = convert_data_into_proto(prop.value);
 
             Property {
                 interface_name: prop.interface,
                 path: prop.path,
-                version_major: prop.interface_major,
+                version_major,
                 ownership: ownership.into(),
                 data: Some(data),
             }
@@ -111,7 +112,7 @@ pub(crate) fn convert_data_into_proto(data: AstarteData) -> ProtoDataWrapper {
         AstarteData::LongInteger(value) => ProtoData::LongInteger(value),
         AstarteData::String(value) => ProtoData::String(value),
         AstarteData::BinaryBlob(value) => ProtoData::BinaryBlob(value),
-        AstarteData::DateTime(value) => ProtoData::DateTime(convert_chrono_to_timestamp(value)),
+        AstarteData::DateTime(value) => ProtoData::DateTime(convert_jiff_to_timestamp(value)),
         AstarteData::DoubleArray(values) => {
             ProtoData::DoubleArray(astarte_message_hub_proto::AstarteDoubleArray {
                 values: values.into_iter().map(Into::into).collect(),
@@ -135,10 +136,7 @@ pub(crate) fn convert_data_into_proto(data: AstarteData) -> ProtoDataWrapper {
             ProtoData::BinaryBlobArray(astarte_message_hub_proto::AstarteBinaryBlobArray { values })
         }
         AstarteData::DateTimeArray(values) => {
-            let values = values
-                .into_iter()
-                .map(convert_chrono_to_timestamp)
-                .collect();
+            let values = values.into_iter().map(convert_jiff_to_timestamp).collect();
 
             ProtoData::DateTimeArray(astarte_message_hub_proto::AstarteDateTimeArray { values })
         }
@@ -160,7 +158,7 @@ pub(crate) fn convert_proto_into_data(
         })?;
 
     match astarte_data {
-        ProtoData::DateTime(v) => convert_timestamp_to_chrono(v).map(AstarteData::DateTime),
+        ProtoData::DateTime(v) => convert_timestamp_to_jiff(v).map(AstarteData::DateTime),
         ProtoData::Double(v) => AstarteData::try_from(v).map_err(|error| {
             error!(%error, "couldn't convert double");
 
@@ -188,33 +186,31 @@ pub(crate) fn convert_proto_into_data(
         ProtoData::DateTimeArray(arr) => arr
             .values
             .into_iter()
-            .map(convert_timestamp_to_chrono)
-            .collect::<Result<Vec<DateTime<Utc>>, AstarteMessageHubError>>()
+            .map(convert_timestamp_to_jiff)
+            .collect::<Result<Vec<JiffTimestamp>, AstarteMessageHubError>>()
             .map(AstarteData::DateTimeArray),
     }
 }
 
 /// Convert between timestamp types.
-///
-/// This tries to handle leap seconds the best it can.
-pub(crate) fn convert_chrono_to_timestamp(timestamp: chrono::DateTime<Utc>) -> Timestamp {
-    let seconds = timestamp.timestamp();
-    let nanos = timestamp
-        .timestamp_subsec_nanos()
-        .try_into()
-        .unwrap_or(i32::MAX);
+pub(crate) fn convert_jiff_to_timestamp(timestamp: JiffTimestamp) -> Timestamp {
+    let seconds = timestamp.as_second();
+    let nanos = timestamp.subsec_nanosecond();
 
     Timestamp { seconds, nanos }.normalized()
 }
+
 /// Convert between timestamp types.
-pub(crate) fn convert_timestamp_to_chrono(
+pub(crate) fn convert_timestamp_to_jiff(
     timestamp: Timestamp,
-) -> Result<chrono::DateTime<Utc>, AstarteMessageHubError> {
+) -> Result<JiffTimestamp, AstarteMessageHubError> {
     let Timestamp { seconds, nanos } = timestamp.normalized();
 
-    let nanos = u32::try_from(nanos).unwrap_or(0);
+    JiffTimestamp::new(seconds, nanos).map_err(|error| {
+        error!(%error, %timestamp, "couldn't convert timestamp");
 
-    DateTime::from_timestamp(seconds, nanos).ok_or(AstarteMessageHubError::Conversion {
-        ctx: "invalid timestamp",
+        AstarteMessageHubError::Conversion {
+            ctx: "invalid timestamp",
+        }
     })
 }

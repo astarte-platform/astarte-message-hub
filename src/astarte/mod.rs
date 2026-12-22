@@ -32,7 +32,6 @@ use crate::error::AstarteMessageHubError;
 use crate::server::{AstarteNode, NodeId};
 
 pub mod handler;
-pub(crate) mod sdk;
 
 /// A **trait** required for all Astarte handlers that want to publish data on Astarte.
 #[async_trait]

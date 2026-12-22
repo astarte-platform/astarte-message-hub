@@ -24,6 +24,7 @@ use std::sync::Arc;
 
 use astarte_device_sdk::aggregate::AstarteObject;
 use astarte_device_sdk::error::AstarteError;
+use astarte_device_sdk::introspection::DeviceIntrospection;
 use astarte_device_sdk::properties::PropAccess;
 use astarte_device_sdk::store::StoredProp;
 use astarte_device_sdk::{AstarteData, Client};
@@ -43,11 +44,10 @@ use tonic::{Code, Status};
 use tracing::{debug, error, info, trace};
 use uuid::Uuid;
 
-use super::sdk::DynamicIntrospection;
 use super::{AstartePublisher, AstarteSubscriber, PropAccessExt, Subscription};
 use crate::error::AstarteMessageHubError;
 use crate::messages::{
-    convert_event_to_message, convert_proto_into_data, convert_timestamp_to_chrono,
+    convert_event_to_message, convert_proto_into_data, convert_timestamp_to_jiff,
 };
 use crate::server::{AstarteNode, NodeId};
 
@@ -110,7 +110,7 @@ impl<C> DeviceSubscriber<C> {
     where
         C: Client,
     {
-        while let Some(res) = cancel.run_until_cancelled(self.client.recv()).await {
+        while let Some(res) = cancel.run_until_cancelled(self.client.recv_data()).await {
             match res {
                 Some(event) => {
                     if let Err(err) = self.on_event(event).await {
@@ -187,7 +187,7 @@ pub struct DevicePublisher<C> {
 }
 
 impl<C> DevicePublisher<C> {
-    /// Constructs a new handler from the [AstarteDeviceSdk](astarte_device_sdk::AstarteDeviceSdk)
+    /// Constructs a new handler from the [`Client`]
     fn new(client: C, subscribers: SubscribersMap) -> Self {
         DevicePublisher {
             client,
@@ -213,10 +213,10 @@ impl<C> DevicePublisher<C> {
                 AstarteMessageHubError::AstarteInvalidData("Invalid individual data".to_string())
             })?;
 
-        let mut client = self.client.clone();
+        let client = self.client.clone();
 
         if let Some(timestamp) = data.timestamp {
-            let timestamp = convert_timestamp_to_chrono(timestamp)?;
+            let timestamp = convert_timestamp_to_jiff(timestamp)?;
 
             client
                 .send_individual_with_timestamp(interface_name, path, astarte_data, timestamp)
@@ -246,10 +246,10 @@ impl<C> DevicePublisher<C> {
             .map(|(k, v)| convert_proto_into_data(v).map(|v| (k, v)))
             .collect::<Result<AstarteObject, AstarteMessageHubError>>()?;
 
-        let mut client = self.client.clone();
+        let client = self.client.clone();
 
         if let Some(timestamp) = timestamp {
-            let timestamp = convert_timestamp_to_chrono(timestamp)?;
+            let timestamp = convert_timestamp_to_jiff(timestamp)?;
 
             client
                 .send_object_with_timestamp(interface_name, path, aggr, timestamp)
@@ -270,7 +270,7 @@ impl<C> DevicePublisher<C> {
     where
         C: Client,
     {
-        let mut client = self.client.clone();
+        let client = self.client.clone();
 
         match data.data {
             Some(data) => {
@@ -369,7 +369,7 @@ impl<C> DevicePublisher<C> {
 #[async_trait]
 impl<C> AstarteSubscriber for DevicePublisher<C>
 where
-    C: Client + DynamicIntrospection + PropAccess + Send + Sync,
+    C: Client + DeviceIntrospection + PropAccess + Send + Sync,
 {
     async fn subscribe(&self, node: &AstarteNode) -> Result<Subscription, AstarteMessageHubError> {
         let introspection = node
@@ -378,7 +378,7 @@ where
             .map(|i| i.interface_name().to_string())
             .collect();
 
-        let mut client = self.client.clone();
+        let client = self.client.clone();
         let added_names = client
             .extend_interfaces(node.introspection.values().cloned().collect::<Vec<_>>())
             .await?;
@@ -466,7 +466,7 @@ where
             to_add.keys()
         );
 
-        let mut client = self.client.clone();
+        let client = self.client.clone();
         let added_names = client
             .extend_interfaces(to_add.values().cloned().collect::<Vec<_>>())
             .await?;
@@ -510,7 +510,7 @@ where
             .collect_vec();
 
         trace!("removing the following interfaces from the introspection: {to_remove_from_intr:?}");
-        let mut client = self.client.clone();
+        let client = self.client.clone();
         let removed_interfaces = client.remove_interfaces(to_remove_from_intr).await?;
         debug!("interfaces removed");
 
@@ -646,7 +646,7 @@ where
 
 #[cfg(test)]
 mod test {
-    use crate::messages::convert_chrono_to_timestamp;
+    use crate::messages::convert_jiff_to_timestamp;
     use crate::tests::{MockClient, MockConnection};
 
     use super::*;
@@ -654,12 +654,11 @@ mod test {
     use std::error::Error;
     use std::str::FromStr;
 
-    use astarte_device_sdk::Value;
     use astarte_device_sdk::error::{AstarteError, ErrorKind};
+    use astarte_device_sdk::{Timestamp, Value};
     use astarte_device_sdk_mock::mockall::Sequence;
     use astarte_message_hub_proto::astarte_data::AstarteData as ProtoData;
     use astarte_message_hub_proto::{AstarteData, InterfacesJson};
-    use chrono::{DateTime, Utc};
     use mockall::predicate;
 
     const SERV_PROPS_IFACE: &str = r#"
@@ -741,7 +740,7 @@ mod test {
 
         mock_with_clone(seq, &mut client, move |mut seq, mut client| {
             client
-                .expect_extend_interfaces::<Vec<Interface>>()
+                .expect_extend_interfaces_call()
                 .once()
                 .in_sequence(&mut seq)
                 .with(predicate::eq(interfaces))
@@ -803,7 +802,7 @@ mod test {
             let seq2 = astarte_device_sdk_mock::mockall::Sequence::new();
             mock_with_clone(seq2, &mut client, move |mut seq, mut client| {
                 client
-                    .expect_extend_interfaces::<Vec<Interface>>()
+                    .expect_extend_interfaces_call()
                     .once()
                     .in_sequence(&mut seq)
                     .with(mockall::predicate::eq(v.clone()))
@@ -823,7 +822,7 @@ mod test {
         let mut seq = astarte_device_sdk_mock::mockall::Sequence::new();
 
         client
-            .expect_recv()
+            .expect_recv_data()
             .once()
             .in_sequence(&mut seq)
             .returning(move || {
@@ -832,12 +831,12 @@ mod test {
                     path: path.to_string(),
                     data: Value::Individual {
                         data: value.into(),
-                        timestamp: DateTime::<Utc>::default(),
+                        timestamp: Timestamp::UNIX_EPOCH,
                     },
                 })
             });
         client
-            .expect_recv()
+            .expect_recv_data()
             .once()
             .in_sequence(&mut seq)
             .returning(|| None);
@@ -898,7 +897,7 @@ mod test {
 
         // Simulate disconnect
         client
-            .expect_recv()
+            .expect_recv_data()
             .once()
             .in_sequence(&mut seq)
             .returning(|| None);
@@ -1013,7 +1012,7 @@ mod test {
     async fn publish_individual_with_timestamp_success() {
         let expected_interface_name = "io.demo.Properties";
         let expected_path = "/test";
-        let expected_timestamp = convert_chrono_to_timestamp(Utc::now());
+        let expected_timestamp = convert_jiff_to_timestamp(Timestamp::now());
         let expected_data = AstarteData {
             astarte_data: Some(ProtoData::Integer(5)),
         };
@@ -1042,7 +1041,7 @@ mod test {
                         predicate::eq(expected_interface_name),
                         predicate::eq(expected_path),
                         predicate::eq(convert_proto_into_data(expected_data).unwrap()),
-                        predicate::eq(convert_timestamp_to_chrono(expected_timestamp).unwrap()),
+                        predicate::eq(convert_timestamp_to_jiff(expected_timestamp).unwrap()),
                     )
                     .returning(|_, _, _, _| Ok(()));
 
@@ -1116,7 +1115,7 @@ mod test {
     async fn publish_individual_with_timestamp_failed() {
         let expected_interface_name = "io.demo.Properties";
         let expected_path = "/test";
-        let expected_timestamp = convert_chrono_to_timestamp(Utc::now());
+        let expected_timestamp = convert_jiff_to_timestamp(Timestamp::now());
         let expected_data = AstarteData {
             astarte_data: Some(ProtoData::Integer(5)),
         };
@@ -1145,7 +1144,7 @@ mod test {
                         predicate::eq(expected_interface_name),
                         predicate::eq(expected_path),
                         predicate::eq(convert_proto_into_data(expected_data).unwrap()),
-                        predicate::eq(convert_timestamp_to_chrono(expected_timestamp).unwrap()),
+                        predicate::eq(convert_timestamp_to_jiff(expected_timestamp).unwrap()),
                     )
                     .returning(|_, _, _, _| {
                         Err(AstarteError::new(ErrorKind::Interface(
@@ -1259,14 +1258,14 @@ mod test {
                 .map(|(k, v)| (k, convert_proto_into_data(v).unwrap())),
         );
 
-        let expected_timestamp = Utc::now();
+        let expected_timestamp = Timestamp::now();
 
         let astarte_message = create_astarte_message(
             expected_interface_name,
             "/test",
             Some(Payload::DatastreamObject(AstarteDatastreamObject {
                 data,
-                timestamp: Some(convert_chrono_to_timestamp(expected_timestamp)),
+                timestamp: Some(convert_jiff_to_timestamp(expected_timestamp)),
             })),
         );
 
@@ -1396,14 +1395,14 @@ mod test {
                 .map(|(k, v)| (k, convert_proto_into_data(v).unwrap())),
         );
 
-        let expected_timestamp = Utc::now();
+        let expected_timestamp = Timestamp::now();
 
         let astarte_message = create_astarte_message(
             expected_interface_name,
             "/test",
             Some(Payload::DatastreamObject(AstarteDatastreamObject {
                 data,
-                timestamp: Some(convert_chrono_to_timestamp(expected_timestamp)),
+                timestamp: Some(convert_jiff_to_timestamp(expected_timestamp)),
             })),
         );
 
@@ -1557,7 +1556,7 @@ mod test {
                         let mut client = MockClient::new();
 
                         client
-                            .expect_extend_interfaces::<Vec<Interface>>()
+                            .expect_extend_interfaces_call()
                             .once()
                             .returning(|_| {
                                 Ok(vec![
@@ -1583,7 +1582,7 @@ mod test {
                         let mut client = MockClient::new();
 
                         client
-                            .expect_remove_interfaces()
+                            .expect_remove_interfaces_call()
                             .once()
                             .in_sequence(&mut seq)
                             .returning(|_: Vec<String>| {
@@ -1669,7 +1668,7 @@ mod test {
                         let mut client = MockClient::new();
 
                         client
-                            .expect_extend_interfaces::<Vec<Interface>>()
+                            .expect_extend_interfaces_call()
                             .once()
                             .returning(|_| {
                                 Ok(vec![

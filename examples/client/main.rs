@@ -19,10 +19,9 @@
 //! Astarte Message Hub client example, will send the uptime every 3 seconds to Astarte.
 
 use astarte_device_sdk::builder::DeviceBuilder;
-use astarte_device_sdk::client::ClientConnection;
 use astarte_device_sdk::store::memory::MemoryStore;
-use astarte_device_sdk::transport::grpc::GrpcConfig;
-use astarte_device_sdk::{Client, EventLoop};
+use astarte_device_sdk::transport::grpc::Grpc;
+use astarte_device_sdk::{Client, Connection};
 
 use clap::Parser;
 use std::time;
@@ -76,9 +75,9 @@ async fn main() -> Result<(), DynError> {
     let args = Cli::parse();
     let node_id: Uuid = Uuid::parse_str(&args.uuid)?;
 
-    let grpc_cfg = GrpcConfig::from_url(node_id, args.endpoint)?;
+    let grpc_cfg = Grpc::from_url(node_id, args.endpoint)?;
 
-    let (mut client, connection) = DeviceBuilder::new()
+    let (client, connection) = DeviceBuilder::new()
         .store(MemoryStore::new())
         .interface_str(DEVICE_DATASTREAM)?
         .interface_str(SERVER_DATASTREAM)?
@@ -93,7 +92,7 @@ async fn main() -> Result<(), DynError> {
     tasks.spawn(async move {
         info!("start receiving messages from the Astarte Message Hub Server");
 
-        while let Some(event) = client_cl.recv().await {
+        while let Some(event) = client_cl.recv_data().await {
             info!("received {event:?}");
         }
 
@@ -102,7 +101,7 @@ async fn main() -> Result<(), DynError> {
 
     // Create a task to transmit
     tasks.spawn({
-        let mut client = client.clone();
+        let client = client.clone();
 
         async move {
             let now = time::SystemTime::now();

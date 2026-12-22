@@ -20,11 +20,9 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 use std::{net::SocketAddr, time::Duration};
 
-use astarte_device_sdk::client::ClientConnection;
-use astarte_device_sdk::pairing::Pairing;
-use astarte_device_sdk::store::SqliteStore;
-use astarte_device_sdk::transport::mqtt::Mqtt;
-use astarte_device_sdk::{DeviceClient, DeviceConnection, EventLoop};
+use astarte_device_sdk::introspection::DeviceIntrospection;
+use astarte_device_sdk::properties::PropAccess;
+use astarte_device_sdk::{Client, Connection};
 use astarte_message_hub_proto::message_hub_server::MessageHubServer;
 use clap::error::Result;
 use eyre::{ContextCompat, OptionExt, WrapErr, eyre};
@@ -128,16 +126,17 @@ impl MessageHubTasks {
         }
     }
 
-    async fn with_connection<P>(
+    async fn with_connection<C, E>(
         &mut self,
         cancel: CancellationToken,
         dyn_validate: SharedValidate,
         options: astarte_message_hub::config::MessageHubOptions,
-        client: DeviceClient<Mqtt<SqliteStore, P>>,
-        connection: DeviceConnection<Mqtt<SqliteStore, P>>,
+        client: C,
+        connection: E,
     ) -> std::result::Result<ControlFlow<()>, eyre::Error>
     where
-        P: Pairing + 'static,
+        C: Client + DeviceIntrospection + PropAccess + Send + Sync + 'static,
+        E: Connection + Send + 'static,
     {
         *dyn_validate.write().await = Some(Validate::new(client.clone(), &options));
 
@@ -148,7 +147,7 @@ impl MessageHubTasks {
         // disconnect from astarte
         self.tasks.spawn({
             let cancel = cancel.child_token();
-            let mut client = client.clone();
+            let client = client.clone();
 
             async move {
                 cancel.cancelled().await;

@@ -699,8 +699,9 @@ impl AstarteNode {
 #[cfg(test)]
 mod test {
     use astarte_device_sdk::AstarteData as AstarteDataSdk;
+    use astarte_device_sdk::Timestamp;
     use astarte_device_sdk::error::{AstarteError, InterfaceError};
-    use astarte_device_sdk::store::StoredProp;
+    use astarte_device_sdk::store::{StoredProp, UpdatedAt};
     use astarte_interfaces::schema::Ownership;
     use astarte_message_hub_proto::astarte_data::AstarteData as ProtoData;
     use astarte_message_hub_proto::astarte_message::Payload;
@@ -1203,27 +1204,32 @@ mod test {
     async fn test_get_all_properties() {
         let mut mock_astarte = MockAstarteHandler::new();
 
-        let p1_dev = StoredProp {
-            interface: "io.demo.Values1".to_string(),
-            path: "/1/test1".to_string(),
-            value: AstarteDataSdk::Integer(1),
-            interface_major: 0,
-            ownership: Ownership::Device,
-        };
-        let p2_dev = StoredProp {
-            interface: "io.demo.Values1".to_string(),
-            path: "/1/test2".to_string(),
-            value: AstarteDataSdk::Boolean(true),
-            interface_major: 0,
-            ownership: Ownership::Device,
-        };
-        let p1_serv = StoredProp {
-            interface: "io.demo.Values2".to_string(),
-            path: "/2/test1".to_string(),
-            value: AstarteDataSdk::Boolean(true),
-            interface_major: 0,
-            ownership: Ownership::Server,
-        };
+        let p1_dev = StoredProp::from_device(
+            "io.demo.Values1".to_string(),
+            "/1/test1".to_string(),
+            AstarteDataSdk::Integer(1),
+            0,
+            Ownership::Device,
+            0,
+            UpdatedAt::new(Timestamp::UNIX_EPOCH, 0),
+        );
+        let p2_dev = StoredProp::from_device(
+            "io.demo.Values1".to_string(),
+            "/1/test2".to_string(),
+            AstarteDataSdk::Boolean(true),
+            0,
+            Ownership::Device,
+            0,
+            UpdatedAt::new(Timestamp::UNIX_EPOCH, 0),
+        );
+        let p1_serv = StoredProp::from_server(
+            "io.demo.Values2".to_string(),
+            "/2/test1".to_string(),
+            AstarteDataSdk::Boolean(true),
+            0,
+            Ownership::Server,
+            UpdatedAt::new(Timestamp::UNIX_EPOCH, 0),
+        );
 
         let all_props = vec![p1_dev.clone(), p2_dev.clone(), p1_serv.clone()];
         let dev_props = vec![p1_dev, p2_dev];
@@ -1334,20 +1340,24 @@ mod test {
     async fn test_get_properties() {
         let mut mock_astarte = MockAstarteHandler::new();
 
-        let prop1 = StoredProp {
-            interface: "io.demo.Values1".to_string(),
-            path: "/1/test1".to_string(),
-            value: AstarteDataSdk::Integer(1),
-            interface_major: 0,
-            ownership: Ownership::Device,
-        };
-        let prop2 = StoredProp {
-            interface: "io.demo.Values1".to_string(),
-            path: "/1/test2".to_string(),
-            value: AstarteDataSdk::Boolean(true),
-            interface_major: 0,
-            ownership: Ownership::Device,
-        };
+        let prop1 = StoredProp::from_device(
+            "io.demo.Values1".to_string(),
+            "/1/test1".to_string(),
+            AstarteDataSdk::Integer(1),
+            0,
+            Ownership::Device,
+            0,
+            UpdatedAt::new(Timestamp::UNIX_EPOCH, 0),
+        );
+        let prop2 = StoredProp::from_device(
+            "io.demo.Values1".to_string(),
+            "/1/test2".to_string(),
+            AstarteDataSdk::Boolean(true),
+            0,
+            Ownership::Device,
+            0,
+            UpdatedAt::new(Timestamp::UNIX_EPOCH, 0),
+        );
 
         let props = vec![prop1, prop2];
 

@@ -23,9 +23,8 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use astarte_device_sdk::builder::{ConnectionConfig, DeviceBuilder};
-use astarte_device_sdk::pairing::api::PairingApi;
 use astarte_device_sdk::store::SqliteStore;
-use astarte_device_sdk::transport::mqtt::{Credential, Mqtt, MqttArgs, MqttConfig};
+use astarte_device_sdk::transport::mqtt::{Credential, Mqtt, MqttArgs};
 use astarte_device_sdk::{DeviceClient, DeviceConnection};
 use eyre::{Context, OptionExt};
 use tracing::{debug, info};
@@ -111,14 +110,11 @@ pub struct MessageHubOptions {
     pub astarte: DeviceSdkOptions,
 }
 
-type MqttPairing = Mqtt<SqliteStore, PairingApi>;
+type MqttPairing = Mqtt;
 #[cfg(feature = "fdo")]
-type MqttFdo = Mqtt<
-    SqliteStore,
-    astarte_device_sdk::pairing::fdo::FdoConfig<
-        astarte_device_sdk::astarte_device_fdo::crypto::software::SoftwareCrypto<
-            astarte_device_sdk::astarte_device_fdo::storage::FileStorage,
-        >,
+type MqttFdo = astarte_device_sdk::transport::mqtt::fdo::FdoConfig<
+    astarte_device_sdk::astarte_device_fdo::crypto::software::SoftwareCrypto<
+        astarte_device_sdk::astarte_device_fdo::storage::FileStorage,
     >,
 >;
 
@@ -133,7 +129,10 @@ impl MessageHubOptions {
         &self,
         pairing: &Legacy,
         store_dir: &StoreDir,
-    ) -> eyre::Result<(DeviceClient<MqttPairing>, DeviceConnection<MqttPairing>)> {
+    ) -> eyre::Result<(
+        DeviceClient<MqttPairing, SqliteStore>,
+        DeviceConnection<MqttPairing, SqliteStore>,
+    )> {
         let Legacy {
             realm,
             device_id,
@@ -141,16 +140,12 @@ impl MessageHubOptions {
             credential,
         } = pairing;
 
-        let mut mqtt_config = MqttConfig::new(MqttArgs {
+        let mut mqtt_config = Mqtt::new(MqttArgs {
             realm: realm.clone(),
             device_id: device_id.clone(),
             credential: credential.clone(),
             pairing_url: pairing_url.clone(),
         });
-
-        if self.astarte.ignore_ssl == Some(true) {
-            mqtt_config = mqtt_config.ignore_ssl_errors();
-        }
 
         if let Some(keep_alive) = self.astarte.keep_alive_secs {
             mqtt_config = mqtt_config.keepalive(Duration::from_secs(keep_alive));
@@ -165,8 +160,14 @@ impl MessageHubOptions {
         &self,
         pairing: &Fdo,
         store_dir: &StoreDir,
-    ) -> Result<(DeviceClient<MqttFdo>, DeviceConnection<MqttFdo>), eyre::Error> {
-        use astarte_device_sdk::pairing::fdo::FdoConfig;
+    ) -> Result<
+        (
+            DeviceClient<MqttFdo, SqliteStore>,
+            DeviceConnection<MqttFdo, SqliteStore>,
+        ),
+        eyre::Error,
+    > {
+        use astarte_device_sdk::transport::mqtt::fdo::FdoConfig;
         use rustls_platform_verifier::ConfigVerifierExt;
 
         let fdo_dir = store_dir.get_store_dir().await?;
@@ -186,10 +187,6 @@ impl MessageHubOptions {
             .set_manufacturing_url(&pairing.manufacturing_url)
             .set_crypto(crypto);
 
-        if self.astarte.ignore_ssl == Some(true) {
-            fdo = fdo.set_insecure_ssl(true);
-        }
-
         if let Some(keep_alive) = self.astarte.keep_alive_secs {
             fdo = fdo.set_keepalive(Duration::from_secs(keep_alive));
         }
@@ -203,13 +200,20 @@ impl MessageHubOptions {
         &self,
         store_dir: &StoreDir,
         conn_cfg: C,
-    ) -> eyre::Result<(DeviceClient<C::Conn>, DeviceConnection<C::Conn>)>
+    ) -> eyre::Result<(
+        DeviceClient<C, SqliteStore>,
+        DeviceConnection<C, SqliteStore>,
+    )>
     where
-        C: ConnectionConfig<SqliteStore>,
+        C: ConnectionConfig<Store<SqliteStore> = SqliteStore>,
     {
         let store_directory = store_dir.get_store_dir().await?;
 
         let mut builder = DeviceBuilder::new().writable_dir(store_directory);
+
+        if self.astarte.ignore_ssl == Some(true) {
+            builder = builder.insecure_tls()?;
+        }
 
         if let Some(timeout) = self.astarte.timeout_secs {
             builder = builder.connection_timeout(Duration::from_secs(timeout))
