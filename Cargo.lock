@@ -151,9 +151,9 @@ dependencies = [
 
 [[package]]
 name = "astarte-device-error"
-version = "0.16.0-alpha.1"
+version = "0.16.0-alpha.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0a4cb5539e591474c71d80c074c1f92a386d05db8081ce8a1ee6fdab8aef3c45"
+checksum = "bddef79a20276f9f696dfeae75e753a389f9952f87b824cb34e091328bbc4c1e"
 
 [[package]]
 name = "astarte-device-fdo"
@@ -186,9 +186,9 @@ dependencies = [
 
 [[package]]
 name = "astarte-device-sdk"
-version = "0.16.0-alpha.1"
+version = "0.16.0-alpha.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "213980387526fffed9eeb9256645ce7c3d66119661be2a623ffc3bd7374a6a36"
+checksum = "d6bf2f8d950c452b623ec61b0b1371577306fd9ed98856b2896446e6f3aa0d2b"
 dependencies = [
  "astarte-device-error",
  "astarte-device-fdo",
@@ -202,16 +202,17 @@ dependencies = [
  "bson",
  "bytes",
  "cfg-if",
- "chrono",
  "flate2",
  "http",
  "http-body-util",
+ "jiff",
  "mime",
  "rand 0.10.5",
  "rcgen",
  "reqwest",
  "rumqttc-dev-patched",
  "rusqlite",
+ "rustc-hash",
  "rustls",
  "rustls-native-certs",
  "rustls-pemfile",
@@ -230,9 +231,9 @@ dependencies = [
 
 [[package]]
 name = "astarte-device-sdk-derive"
-version = "0.16.0-alpha.1"
+version = "0.16.0-alpha.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fd411d0f7e375b8c9f332b0416f00bf00b7f159415289cc51b0fc928a4da97bb"
+checksum = "c087af3929c4610a7f4c9df6f1c8f0f070111e88d408d14a87d48620266ecc5a"
 dependencies = [
  "darling",
  "proc-macro2",
@@ -242,20 +243,20 @@ dependencies = [
 
 [[package]]
 name = "astarte-device-sdk-mock"
-version = "0.16.0-alpha.1"
+version = "0.16.0-alpha.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f1156b480199733166afc7733174916eda12b50789a75ca773b347ec63ffb742"
+checksum = "4c7c52251d7b2c2603a147ac5e95c6eaf1c419af1a25f76c225fbdb4b6bb4212"
 dependencies = [
  "astarte-device-sdk",
- "chrono",
+ "jiff",
  "mockall",
 ]
 
 [[package]]
 name = "astarte-device-tls"
-version = "0.16.0-alpha.1"
+version = "0.16.0-alpha.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "09eaf535e811443bf1259266ab891857a2835a3b1d61820ff50b7ac46b68532e"
+checksum = "726cfb08f148b0fc4675c45fb32a2a551186338fd9f72ed1240e38ac2d833595"
 dependencies = [
  "aws-lc-rs",
  "cfg-if",
@@ -648,7 +649,6 @@ dependencies = [
  "ahash",
  "base64 0.22.1",
  "bitvec",
- "chrono",
  "getrandom 0.3.4",
  "hex",
  "indexmap",
@@ -727,7 +727,6 @@ dependencies = [
  "iana-time-zone",
  "js-sys",
  "num-traits",
- "serde",
  "wasm-bindgen",
  "windows-link 0.2.1",
 ]
@@ -1116,6 +1115,7 @@ dependencies = [
  "eyre",
  "futures",
  "itertools 0.15.0",
+ "jiff",
  "reqwest",
  "rustls",
  "serde",
@@ -1974,6 +1974,58 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 
 [[package]]
+name = "jiff"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9d5393684dfd5427b4d4082e58d89fcbf1d7ed781ccb099fa4abd2274a77c2ec"
+dependencies = [
+ "jiff-core",
+ "jiff-static",
+ "jiff-tzdb-platform",
+ "log",
+ "portable-atomic",
+ "portable-atomic-util",
+ "serde_core",
+ "windows-link 0.2.1",
+]
+
+[[package]]
+name = "jiff-core"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b1f918f02a7e79250969f68b51dd20caaf737427f9d48d66067690338cbce62c"
+dependencies = [
+ "log",
+]
+
+[[package]]
+name = "jiff-static"
+version = "1.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b59343d353d716f83000dd6cb7aad197cdb44001e4ada78d71f93d4e57bb851b"
+dependencies = [
+ "jiff-core",
+ "proc-macro2",
+ "quote",
+ "syn 3.0.10",
+]
+
+[[package]]
+name = "jiff-tzdb"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "12e71a1b68a875a44a33bb7a1dd84392cb77145a3367a552a3cfe6a4f5cf3afc"
+
+[[package]]
+name = "jiff-tzdb-platform"
+version = "1.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc65b284afcfa8f6cf189c7274c805505314a7ab975c60e1f548bff56525420e"
+dependencies = [
+ "jiff-tzdb",
+]
+
+[[package]]
 name = "jni"
 version = "0.22.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2510,6 +2562,21 @@ name = "pkg-config"
 version = "0.3.34"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+
+[[package]]
+name = "portable-atomic"
+version = "1.15.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85"
+
+[[package]]
+name = "portable-atomic-util"
+version = "0.2.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "10ab3eb7f3becc3a1cbc4f2c6f20267996cfc1a6467a873763411b136a122715"
+dependencies = [
+ "portable-atomic",
+]
 
 [[package]]
 name = "potential_utf"

@@ -49,7 +49,7 @@ use super::{AstarteConnection, AstartePublisher, AstarteSubscriber, PropAccessEx
 use crate::error::AstarteMessageHubError;
 use crate::messages::{
     convert_connection_event_to_proto_connection_event, convert_data_event_to_message,
-    convert_proto_into_data, convert_timestamp_to_chrono,
+    convert_proto_into_data, convert_timestamp_to_jiff_timestamp,
 };
 use crate::server::{AstarteNode, NodeId};
 
@@ -254,7 +254,7 @@ impl<C> DevicePublisher<C> {
         let client = self.client.clone();
 
         if let Some(timestamp) = data.timestamp {
-            let timestamp = convert_timestamp_to_chrono(timestamp)?;
+            let timestamp = convert_timestamp_to_jiff_timestamp(timestamp)?;
 
             client
                 .send_individual_with_timestamp(interface_name, path, astarte_data, timestamp)
@@ -287,7 +287,7 @@ impl<C> DevicePublisher<C> {
         let client = self.client.clone();
 
         if let Some(timestamp) = timestamp {
-            let timestamp = convert_timestamp_to_chrono(timestamp)?;
+            let timestamp = convert_timestamp_to_jiff_timestamp(timestamp)?;
 
             client
                 .send_object_with_timestamp(interface_name, path, aggr, timestamp)
@@ -698,14 +698,18 @@ where
         Ok(self.client.clone().is_connected())
     }
 
+    async fn is_online(&self) -> Result<bool, AstarteMessageHubError> {
+        Ok(self.client.clone().is_online())
+    }
+
     async fn get_connection_state(&self) -> Result<DeviceStatus, AstarteMessageHubError> {
-        Ok(self.client.clone().get_status())
+        Ok(self.client.clone().get_status().status())
     }
 }
 
 #[cfg(test)]
 mod test {
-    use crate::messages::convert_chrono_to_timestamp;
+    use crate::messages::convert_jiff_timestamp_to_timestamp;
     use crate::tests::{MockClient, MockConnection};
 
     use super::*;
@@ -713,12 +717,11 @@ mod test {
     use std::error::Error;
     use std::str::FromStr;
 
-    use astarte_device_sdk::Value;
     use astarte_device_sdk::error::{AstarteError, ErrorKind};
+    use astarte_device_sdk::{Value, jiff};
     use astarte_device_sdk_mock::mockall::Sequence;
     use astarte_message_hub_proto::AstarteData;
     use astarte_message_hub_proto::astarte_data::AstarteData as ProtoData;
-    use chrono::{DateTime, Utc};
     use mockall::*;
 
     const SERV_PROPS_IFACE: &str = r#"
@@ -893,7 +896,7 @@ mod test {
                     path: path.to_string(),
                     data: Value::Individual {
                         data: value.into(),
-                        timestamp: DateTime::<Utc>::default(),
+                        timestamp: jiff::Timestamp::default(),
                     },
                 }))
             });
@@ -1076,7 +1079,7 @@ mod test {
     async fn publish_individual_with_timestamp_success() {
         let expected_interface_name = "io.demo.Properties";
         let expected_path = "/test";
-        let expected_timestamp = convert_chrono_to_timestamp(Utc::now());
+        let expected_timestamp = convert_jiff_timestamp_to_timestamp(jiff::Timestamp::now());
         let expected_data = AstarteData {
             astarte_data: Some(ProtoData::Integer(5)),
         };
@@ -1105,7 +1108,9 @@ mod test {
                         predicate::eq(expected_interface_name),
                         predicate::eq(expected_path),
                         predicate::eq(convert_proto_into_data(expected_data).unwrap()),
-                        predicate::eq(convert_timestamp_to_chrono(expected_timestamp).unwrap()),
+                        predicate::eq(
+                            convert_timestamp_to_jiff_timestamp(expected_timestamp).unwrap(),
+                        ),
                     )
                     .returning(|_, _, _, _| Ok(()));
 
@@ -1179,7 +1184,7 @@ mod test {
     async fn publish_individual_with_timestamp_failed() {
         let expected_interface_name = "io.demo.Properties";
         let expected_path = "/test";
-        let expected_timestamp = convert_chrono_to_timestamp(Utc::now());
+        let expected_timestamp = convert_jiff_timestamp_to_timestamp(jiff::Timestamp::now());
         let expected_data = AstarteData {
             astarte_data: Some(ProtoData::Integer(5)),
         };
@@ -1208,7 +1213,9 @@ mod test {
                         predicate::eq(expected_interface_name),
                         predicate::eq(expected_path),
                         predicate::eq(convert_proto_into_data(expected_data).unwrap()),
-                        predicate::eq(convert_timestamp_to_chrono(expected_timestamp).unwrap()),
+                        predicate::eq(
+                            convert_timestamp_to_jiff_timestamp(expected_timestamp).unwrap(),
+                        ),
                     )
                     .returning(|_, _, _, _| {
                         Err(AstarteError::new(ErrorKind::Interface(
@@ -1322,14 +1329,14 @@ mod test {
                 .map(|(k, v)| (k, convert_proto_into_data(v).unwrap())),
         );
 
-        let expected_timestamp = Utc::now();
+        let expected_timestamp = jiff::Timestamp::now();
 
         let astarte_message = create_astarte_message(
             expected_interface_name,
             "/test",
             Some(Payload::DatastreamObject(AstarteDatastreamObject {
                 data,
-                timestamp: Some(convert_chrono_to_timestamp(expected_timestamp)),
+                timestamp: Some(convert_jiff_timestamp_to_timestamp(expected_timestamp)),
             })),
         );
 
@@ -1459,14 +1466,14 @@ mod test {
                 .map(|(k, v)| (k, convert_proto_into_data(v).unwrap())),
         );
 
-        let expected_timestamp = Utc::now();
+        let expected_timestamp = jiff::Timestamp::now();
 
         let astarte_message = create_astarte_message(
             expected_interface_name,
             "/test",
             Some(Payload::DatastreamObject(AstarteDatastreamObject {
                 data,
-                timestamp: Some(convert_chrono_to_timestamp(expected_timestamp)),
+                timestamp: Some(convert_jiff_timestamp_to_timestamp(expected_timestamp)),
             })),
         );
 

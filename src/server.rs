@@ -17,7 +17,8 @@
 // SPDX-License-Identifier: Apache-2.0
 use astarte_device_sdk::event::ConnectionEvent;
 use astarte_message_hub_proto::proto::{
-    GetConnectionStateResponse, IsConnectedResponse, IsRegisteredResponse, PropertyList,
+    GetConnectionStateResponse, IsConnectedResponse, IsOnlineResponse, IsRegisteredResponse,
+    PropertyList,
 };
 use std::borrow::Borrow;
 use std::collections::{HashMap, HashSet};
@@ -596,6 +597,15 @@ where
         Ok(tonic::Response::new(IsConnectedResponse { connected }))
     }
 
+    async fn is_online(
+        &self,
+        _request: tonic::Request<()>,
+    ) -> std::result::Result<tonic::Response<IsOnlineResponse>, tonic::Status> {
+        let online = self.astarte_handler.is_online().await?;
+
+        Ok(tonic::Response::new(IsOnlineResponse { online }))
+    }
+
     /// Get the current device connection status.
     #[instrument(skip_all)]
     async fn get_connection_state(
@@ -671,6 +681,7 @@ mod test {
     use astarte_device_sdk::AstarteData as AstarteDataSdk;
     use astarte_device_sdk::error::{AstarteError, InterfaceError};
     use astarte_device_sdk::event::DeviceStatus;
+    use astarte_device_sdk::jiff;
     use astarte_device_sdk::store::{StoredProp, UpdatedAt};
     use astarte_interfaces::schema::Ownership;
     use astarte_message_hub_proto::astarte_data::AstarteData as ProtoData;
@@ -678,7 +689,6 @@ mod test {
     use astarte_message_hub_proto::message_hub_event::Event;
     use astarte_message_hub_proto::{AstarteData, AstarteDatastreamIndividual, MessageHubError};
     use async_trait::async_trait;
-    use chrono::offset::Utc;
     use mockall::mock;
     use std::collections::HashMap;
     use std::io;
@@ -769,6 +779,8 @@ mod test {
             async fn is_registered(&self) -> Result<bool, AstarteMessageHubError>;
             /// check if the device is connected to Astarte
             async fn is_connected(&self) -> Result<bool, AstarteMessageHubError>;
+            /// check if the device is online to Astarte
+            async fn is_online(&self) -> Result<bool, AstarteMessageHubError>;
             /// Get connection state with Astarte
             async fn get_connection_state(&self) -> Result<DeviceStatus, AstarteMessageHubError>;
         }
@@ -1208,7 +1220,7 @@ mod test {
             0,
             Ownership::Device,
             0,
-            UpdatedAt::new(Utc::now(), 0),
+            UpdatedAt::new(jiff::Timestamp::now(), 0),
         );
         let p2_dev = StoredProp::from_device(
             "io.demo.Values1".to_string(),
@@ -1217,7 +1229,7 @@ mod test {
             0,
             Ownership::Device,
             0,
-            UpdatedAt::new(Utc::now(), 0),
+            UpdatedAt::new(jiff::Timestamp::now(), 0),
         );
         let p1_serv = StoredProp::from_server(
             "io.demo.Values2".to_string(),
@@ -1225,7 +1237,7 @@ mod test {
             AstarteDataSdk::Boolean(true),
             0,
             Ownership::Server,
-            UpdatedAt::new(Utc::now(), 0),
+            UpdatedAt::new(jiff::Timestamp::now(), 0),
         );
 
         let all_props = vec![p1_dev.clone(), p2_dev.clone(), p1_serv.clone()];
@@ -1343,7 +1355,7 @@ mod test {
             0,
             Ownership::Device,
             0,
-            UpdatedAt::new(Utc::now(), 0),
+            UpdatedAt::new(jiff::Timestamp::now(), 0),
         );
         let prop2 = StoredProp::from_device(
             "io.demo.Values1".to_string(),
@@ -1352,7 +1364,7 @@ mod test {
             0,
             Ownership::Device,
             0,
-            UpdatedAt::new(Utc::now(), 0),
+            UpdatedAt::new(jiff::Timestamp::now(), 0),
         );
 
         let props = vec![prop1, prop2];

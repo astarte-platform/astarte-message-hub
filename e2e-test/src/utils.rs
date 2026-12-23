@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//    http://www.apache.org/licenses/LICENSE-2.0
+//     http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -16,18 +16,17 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-use std::env;
+use astarte_device_sdk::jiff;
 
 use base64::prelude::*;
-use chrono::{DateTime, Utc};
 use eyre::Context;
 use serde::{
     Deserializer, Serializer,
     de::{self, Visitor},
     ser::SerializeSeq,
 };
-
-pub type Timestamp = DateTime<Utc>;
+use std::env;
+pub type Timestamp = jiff::Timestamp;
 
 pub fn base64_decode<T>(input: T) -> Result<Vec<u8>, base64::DecodeError>
 where
@@ -43,8 +42,8 @@ where
     BASE64_STANDARD.encode(input)
 }
 
-pub fn timestamp_from_rfc3339(input: &str) -> chrono::ParseResult<Timestamp> {
-    DateTime::parse_from_rfc3339(input).map(|d| d.to_utc())
+pub fn timestamp_from_rfc3339(input: &str) -> Result<Timestamp, jiff::Error> {
+    input.parse::<jiff::Timestamp>()
 }
 
 pub fn read_env(name: &str) -> eyre::Result<String> {
