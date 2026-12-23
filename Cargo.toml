@@ -27,7 +27,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.12.4"
+version = "0.13.0"
 edition = "2024"
 homepage = "https://astarte.cloud/"
 license = "Apache-2.0"
@@ -148,7 +148,7 @@ astarte-device-sdk = "0.16.0-alpha.3"
 astarte-device-sdk-mock = "0.16.0-alpha.3"
 astarte-device-tls = { version = "0.16.0-alpha.3", default-features = false }
 astarte-interfaces = "1.1.0"
-astarte-message-hub-proto = { path = "./astarte-message-hub-proto", version = "=0.12.4" }
+astarte-message-hub-proto = { path = "./astarte-message-hub-proto", version = "=0.13.0" }
 async-trait = "0.1.89"
 axum = "0.8.9"
 base64 = "0.23.0"
