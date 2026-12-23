@@ -6,7 +6,7 @@
 # you may not use this file except in compliance with the License.
 # You may obtain a copy of the License at
 #
-#     http://www.apache.org/licenses/LICENSE-2.0
+#    http://www.apache.org/licenses/LICENSE-2.0
 #
 # Unless required by applicable law or agreed to in writing, software
 # distributed under the License is distributed on an "AS IS" BASIS,
@@ -27,7 +27,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.12.4"
+version = "0.12.6"
 edition = "2024"
 homepage = "https://astarte.cloud/"
 license = "Apache-2.0"
@@ -83,7 +83,6 @@ astarte-message-hub-proto.workspace = true
 async-trait.workspace = true
 axum.workspace = true
 cfg-if = { workspace = true }
-chrono.workspace = true
 clap = { workspace = true, features = ["derive", "env"] }
 color-eyre.workspace = true
 dirs.workspace = true
@@ -110,7 +109,6 @@ tower.workspace = true
 tower-http = { workspace = true, features = ["trace"] }
 tracing.workspace = true
 tracing-error.workspace = true
-tracing-journald = { workspace = true, optional = true }
 tracing-subscriber = { workspace = true, features = [
   "env-filter",
   "fmt",
@@ -121,6 +119,7 @@ uuid.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
 systemd = { workspace = true, optional = true }
+tracing-journald = { workspace = true, optional = true }
 
 [target.'cfg(target_os = "linux")'.dependencies.zbus]
 workspace = true
@@ -144,16 +143,15 @@ rstest.workspace = true
 tempfile.workspace = true
 
 [workspace.dependencies]
-astarte-device-sdk = "0.16.0-alpha.3"
-astarte-device-sdk-mock = "0.16.0-alpha.3"
-astarte-device-tls = { version = "0.16.0-alpha.3", default-features = false }
+astarte-device-sdk = "0.16.0-alpha.4"
+astarte-device-sdk-mock = "0.16.0-alpha.4"
+astarte-device-tls = { version = "0.16.0-alpha.4", default-features = false }
 astarte-interfaces = "1.1.0"
-astarte-message-hub-proto = { path = "./astarte-message-hub-proto", version = "=0.12.4" }
+astarte-message-hub-proto = { path = "./astarte-message-hub-proto", version = "=0.12.6" }
 async-trait = "0.1.89"
 axum = "0.8.9"
 base64 = "0.23.0"
 cfg-if = "1.0.4"
-chrono = "0.4.44"
 clap = "4.6.1"
 color-eyre = "0.6.5"
 dirs = "7.0.0"
@@ -176,7 +174,7 @@ serde_json = "1.0.145"
 systemd = "0.11.1"
 tempfile = "3.27.0"
 thiserror = "2.0.17"
-tokio = "1.52.3"
+tokio = "=1.54.2"
 tokio-stream = "0.1.17"
 tokio-util = "0.7.17"
 toml = "1.1.2"

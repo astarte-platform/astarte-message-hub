@@ -47,9 +47,9 @@ dependencies = [
 
 [[package]]
 name = "android_system_properties"
-version = "0.1.7"
+version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "204ddd8b860c1ff4b89d3cef1d23180caa4d0c34d34c9c2b009bc441ffb94d0f"
+checksum = "ae221649c9976a6f6c56ae1facf410f3ddb33cc661c4b7b61020a912d4237fbc"
 dependencies = [
  "libc",
 ]
@@ -151,9 +151,9 @@ dependencies = [
 
 [[package]]
 name = "astarte-device-error"
-version = "0.16.0-alpha.3"
+version = "0.16.0-alpha.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bddef79a20276f9f696dfeae75e753a389f9952f87b824cb34e091328bbc4c1e"
+checksum = "e044ced743feef40f721d68a3384d18a2f2e14bf025e1604f3cf7f811b78b903"
 
 [[package]]
 name = "astarte-device-fdo"
@@ -186,16 +186,16 @@ dependencies = [
 
 [[package]]
 name = "astarte-device-sdk"
-version = "0.16.0-alpha.3"
+version = "0.16.0-alpha.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d6bf2f8d950c452b623ec61b0b1371577306fd9ed98856b2896446e6f3aa0d2b"
+checksum = "d2e4ca4d2491d62b0952a1586b21ae7c94bd81da94ced516d98f899a4a72ebf5"
 dependencies = [
  "astarte-device-error",
  "astarte-device-fdo",
  "astarte-device-sdk-derive",
  "astarte-device-tls",
  "astarte-interfaces",
- "astarte-message-hub-proto 0.12.4 (registry+https://github.com/rust-lang/crates.io-index)",
+ "astarte-message-hub-proto 0.12.4",
  "async-channel",
  "aws-lc-rs",
  "base64 0.23.1",
@@ -231,9 +231,9 @@ dependencies = [
 
 [[package]]
 name = "astarte-device-sdk-derive"
-version = "0.16.0-alpha.3"
+version = "0.16.0-alpha.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c087af3929c4610a7f4c9df6f1c8f0f070111e88d408d14a87d48620266ecc5a"
+checksum = "d2f755e308b5f6a123e384af2e6dbc8e4c4a9a47ca1924190ca52561830d70e4"
 dependencies = [
  "darling",
  "proc-macro2",
@@ -243,9 +243,9 @@ dependencies = [
 
 [[package]]
 name = "astarte-device-sdk-mock"
-version = "0.16.0-alpha.3"
+version = "0.16.0-alpha.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4c7c52251d7b2c2603a147ac5e95c6eaf1c419af1a25f76c225fbdb4b6bb4212"
+checksum = "500a81db12df4c7fe1021fd93ab235f2959a79f718cc8b95d12195cbf53dd888"
 dependencies = [
  "astarte-device-sdk",
  "jiff",
@@ -254,9 +254,9 @@ dependencies = [
 
 [[package]]
 name = "astarte-device-tls"
-version = "0.16.0-alpha.3"
+version = "0.16.0-alpha.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "726cfb08f148b0fc4675c45fb32a2a551186338fd9f72ed1240e38ac2d833595"
+checksum = "0fd8c3cf54c759d64fbee03886fb8110fc5f379f8003f3ecab83c427887a8a24"
 dependencies = [
  "aws-lc-rs",
  "cfg-if",
@@ -299,17 +299,16 @@ dependencies = [
 
 [[package]]
 name = "astarte-message-hub"
-version = "0.12.4"
+version = "0.12.6"
 dependencies = [
  "astarte-device-sdk",
  "astarte-device-sdk-mock",
  "astarte-device-tls",
  "astarte-interfaces",
- "astarte-message-hub-proto 0.12.4",
+ "astarte-message-hub-proto 0.12.6",
  "async-trait",
  "axum",
  "cfg-if",
- "chrono",
  "clap",
  "color-eyre",
  "dirs",
@@ -348,17 +347,6 @@ dependencies = [
 [[package]]
 name = "astarte-message-hub-proto"
 version = "0.12.4"
-dependencies = [
- "chrono",
- "prost",
- "prost-types",
- "tonic",
- "tonic-prost",
-]
-
-[[package]]
-name = "astarte-message-hub-proto"
-version = "0.12.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3b67e3ac8de7e5804edf4e929fedd6e01141fd4168b5c1a91b83e26a5c8ea484"
 dependencies = [
@@ -370,10 +358,20 @@ dependencies = [
 ]
 
 [[package]]
-name = "astarte-message-hub-proto-mock"
-version = "0.12.4"
+name = "astarte-message-hub-proto"
+version = "0.12.6"
 dependencies = [
- "astarte-message-hub-proto 0.12.4",
+ "prost",
+ "prost-types",
+ "tonic",
+ "tonic-prost",
+]
+
+[[package]]
+name = "astarte-message-hub-proto-mock"
+version = "0.12.6"
+dependencies = [
+ "astarte-message-hub-proto 0.12.6",
  "mockall",
  "tonic",
 ]
@@ -853,9 +851,9 @@ checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
 
 [[package]]
 name = "combine"
-version = "4.6.10"
+version = "4.6.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4975c25ba6a0c525b83d1595ce81a38c8fdfe494c9d54a16d4b5509c57f8dc22"
+checksum = "4356eba6976435498d05a311ee9fc486da3bc81c200d3f0d7dd9703b41913f92"
 dependencies = [
  "bytes",
  "memchr",
@@ -1103,14 +1101,13 @@ checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
 name = "e2e-test"
-version = "0.12.4"
+version = "0.12.6"
 dependencies = [
  "astarte-device-sdk",
  "astarte-interfaces",
  "astarte-message-hub",
- "astarte-message-hub-proto 0.12.4",
+ "astarte-message-hub-proto 0.12.6",
  "base64 0.23.1",
- "chrono",
  "color-eyre",
  "eyre",
  "futures",
@@ -3406,10 +3403,11 @@ checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 
 [[package]]
 name = "simd_cesu8"
-version = "1.2.1"
+version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "51d61a816cde498a2e06c57cadc42c3f2f149eadcaf9e18ab388d4190d683873"
+checksum = "11031e251abf8611c80f460e19dbdeb54a66db918e49c65a7065b46ac7aec520"
 dependencies = [
+ "rustc_version",
  "simdutf8",
 ]
 
@@ -3687,9 +3685,9 @@ dependencies = [
 
 [[package]]
 name = "tokio"
-version = "1.54.1"
+version = "1.54.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b52fd3255258d26fac7264ab5a76b53c13367136dc011d3d6ad4f8ed070396a3"
+checksum = "f7702d3d4e86c25d85d951165f46c3ca888d603a63ed730268bec62f60d67312"
 dependencies = [
  "bytes",
  "libc",

@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//     http://www.apache.org/licenses/LICENSE-2.0
+//    http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -20,10 +20,9 @@ use std::ops::ControlFlow;
 use std::sync::Arc;
 use std::{net::SocketAddr, time::Duration};
 
-use astarte_device_sdk::Connection;
-use astarte_device_sdk::client::Client;
 use astarte_device_sdk::introspection::DeviceIntrospection;
 use astarte_device_sdk::properties::PropAccess;
+use astarte_device_sdk::{Client, Connection};
 use astarte_message_hub_proto::message_hub_server::MessageHubServer;
 use clap::error::Result;
 use eyre::{ContextCompat, OptionExt, WrapErr, eyre};
@@ -144,8 +143,8 @@ impl MessageHubTasks {
         connection: D,
     ) -> std::result::Result<ControlFlow<()>, eyre::Error>
     where
-        C: Client + DeviceIntrospection + PropAccess,
-        D: Connection,
+        C: Client + DeviceIntrospection + PropAccess + Send + Sync + 'static,
+        D: Connection + Send + 'static,
     {
         *dyn_validate.lock().await = Some(Validate::new(client.clone(), &options));
 

@@ -6,7 +6,7 @@
 // you may not use this file except in compliance with the License.
 // You may obtain a copy of the License at
 //
-//     http://www.apache.org/licenses/LICENSE-2.0
+//    http://www.apache.org/licenses/LICENSE-2.0
 //
 // Unless required by applicable law or agreed to in writing, software
 // distributed under the License is distributed on an "AS IS" BASIS,
@@ -18,8 +18,9 @@
 
 //! Security events
 
-use astarte_device_sdk::{Client, jiff};
 use std::time::Duration;
+
+use astarte_device_sdk::{Client, Timestamp};
 use tokio_util::sync::CancellationToken;
 use tracing::debug;
 
@@ -34,7 +35,7 @@ where
     let mut interval = tokio::time::interval(CHECK_CERT_INTERVAL);
 
     while let Some(_instant) = cancel.run_until_cancelled(interval.tick()).await {
-        let check_datetime = jiff::Timestamp::now() + CHECK_CERT_INTERVAL;
+        let check_datetime = Timestamp::now() + CHECK_CERT_INTERVAL;
 
         let Some(cert_check) = cancel
             .run_until_cancelled(client.is_valid_at(check_datetime))
