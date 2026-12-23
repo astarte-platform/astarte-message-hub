@@ -195,7 +195,7 @@ dependencies = [
  "astarte-device-sdk-derive",
  "astarte-device-tls",
  "astarte-interfaces",
- "astarte-message-hub-proto 0.12.4 (registry+https://github.com/rust-lang/crates.io-index)",
+ "astarte-message-hub-proto 0.12.4",
  "async-channel",
  "aws-lc-rs",
  "base64 0.23.1",
@@ -299,13 +299,13 @@ dependencies = [
 
 [[package]]
 name = "astarte-message-hub"
-version = "0.12.4"
+version = "0.13.0"
 dependencies = [
  "astarte-device-sdk",
  "astarte-device-sdk-mock",
  "astarte-device-tls",
  "astarte-interfaces",
- "astarte-message-hub-proto 0.12.4",
+ "astarte-message-hub-proto 0.13.0",
  "async-trait",
  "axum",
  "cfg-if",
@@ -348,17 +348,6 @@ dependencies = [
 [[package]]
 name = "astarte-message-hub-proto"
 version = "0.12.4"
-dependencies = [
- "chrono",
- "prost",
- "prost-types",
- "tonic",
- "tonic-prost",
-]
-
-[[package]]
-name = "astarte-message-hub-proto"
-version = "0.12.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3b67e3ac8de7e5804edf4e929fedd6e01141fd4168b5c1a91b83e26a5c8ea484"
 dependencies = [
@@ -370,10 +359,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "astarte-message-hub-proto-mock"
-version = "0.12.4"
+name = "astarte-message-hub-proto"
+version = "0.13.0"
 dependencies = [
- "astarte-message-hub-proto 0.12.4",
+ "chrono",
+ "prost",
+ "prost-types",
+ "tonic",
+ "tonic-prost",
+]
+
+[[package]]
+name = "astarte-message-hub-proto-mock"
+version = "0.13.0"
+dependencies = [
+ "astarte-message-hub-proto 0.13.0",
  "mockall",
  "tonic",
 ]
@@ -1103,12 +1103,12 @@ checksum = "92773504d58c093f6de2459af4af33faa518c13451eb8f2b5698ed3d36e7c813"
 
 [[package]]
 name = "e2e-test"
-version = "0.12.4"
+version = "0.13.0"
 dependencies = [
  "astarte-device-sdk",
  "astarte-interfaces",
  "astarte-message-hub",
- "astarte-message-hub-proto 0.12.4",
+ "astarte-message-hub-proto 0.13.0",
  "base64 0.23.1",
  "chrono",
  "color-eyre",

@@ -25,6 +25,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.13.0](https://github.com/astarte-platform/astarte-message-hub/compare/v0.12.4...v0.13.0) - 2026-12-23
+### `astarte-message-hub` - [0.13.0](https://github.com/astarte-platform/astarte-message-hub/compare/v0.12.4...v0.13.0) - 2026-12-23
+
+#### Added
+
+- _(proto)_ update the proto to the latest version
+- _(systemd)_ notify the systemd notification module
+
+#### Changed
+
+- _(msghub)_ implement is_online for AstarteMessageHub and update Timestamp
+- _(sdk)_ bump the astarte sdk to the latest version
+- _(proto)_ include protos in the wrokspace
+
+#### Other
+
+- _(v0.12.4)_ forward port the release
+
+
+
+## [0.13.0](https://github.com/astarte-platform/astarte-message-hub/compare/astarte-message-hub-proto-v0.12.4...astarte-message-hub-proto-v0.13.0) - 2026-12-23
+### `astarte-message-hub-proto` - [0.13.0](https://github.com/astarte-platform/astarte-message-hub/compare/astarte-message-hub-proto-v0.12.4...astarte-message-hub-proto-v0.13.0) - 2026-12-23
+
+#### Added
+
+- _(proto)_ update the proto to the latest version
+
+#### Changed
+
+- _(msghub)_ implement is_online for AstarteMessageHub and update Timestamp
+- _(sdk)_ bump the astarte sdk to the latest version
+
+
 ## [0.12.4](https://github.com/astarte-platform/astarte-message-hub/compare/v0.12.3...v0.12.4) - 2026-10-01
 
 ### `astarte-message-hub` - [0.12.3](https://github.com/astarte-platform/astarte-message-hub/compare/v0.12.2...v0.12.3) - 2026-10-01
