@@ -55,7 +55,7 @@ jobs:
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
       - name: Cache Homebrew prefix from Brewfile
-        uses: Homebrew/actions/cache-homebrew-prefix@b5774e604ae5b43db5b6eb59a831cb604f1ce660 # 2026.12.07.1
+        uses: Homebrew/actions/cache-homebrew-prefix@8cb84bb24421587dec8b6428eaff69339e71b29c # 2026.12.28.1
         with:
           brewfile: true
       - run: |
